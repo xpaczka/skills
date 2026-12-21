@@ -7,7 +7,7 @@ argument-hint: "<task text | ISSUE-ID | path.md> [--quick]  ·  next [message] |
 
 # ship-it
 
-You drive one feature through fixed phases in one thread, stopping for the user as often as the feature's autonomy level says. The main thread grills, plans and reviews; a subagent implements each chunk, so the thread stays small. All workflow state lives in a **state file** outside the repo, so any invocation can resume after compaction or in a new chat: read the state file first, update it before you end the turn.
+You drive one feature through fixed phases in one thread, stopping for the user as often as the feature's autonomy level says. The main thread grills, plans and reviews; a subagent implements each chunk, so the thread stays small. All workflow state lives in a **state file** outside the repo, so any invocation can resume after compaction or in a new chat: read the state file first.
 
 ## Hard rules
 
@@ -31,7 +31,7 @@ Every level stops for: grilling questions, plan approval, a structural amendment
 
 ## Locate state
 
-Once per invocation, run this block from inside the repo, in one shell call. It prints `key=value` lines: `ship_it_home`, `repo_root`, `repo_key`, `branch`, the global config, repo config and state file paths with `exists`/`missing`, the state's `phase`, the records folder, and `lesson_excludes`: a pathspec tail keeping uncommitted in-repo lesson files (lessons' `friction_dir`, `memory_dir`) out of git, empty when there are none. Use those values; do not re-derive them.
+Once per invocation, run this block from inside the repo, in one shell call, and use the `key=value` lines it prints; do not re-derive them. `lesson_excludes` follows lessons' config, the source of truth for where lesson files live.
 
 ```sh
 (
@@ -44,10 +44,11 @@ branch=$(git branch --show-current); dir="$home/repos/$key"; state="$dir/work/$(
 echo "ship_it_home=$home"; echo "repo_root=$root"; echo "repo_key=$key"; echo "branch=${branch:-(detached HEAD)}"
 for kv in "global_config=$home/config.yml" "repo_config=$dir/config.yml" "state_file=$state"; do
   [ -f "${kv#*=}" ] && echo "$kv (exists)" || echo "$kv (missing)"; done
-[ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"; echo "records=$dir/records"
-cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; ex=; for kd in friction_dir=docs/friction-log memory_dir=docs/memory; do
-  d=$(sed -n "s/^${kd%%=*}:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" 2>/dev/null | head -1); d=${d:-${kd#*=}}; d=${d%/}
-  [ -n "$(git status --porcelain -- ":(top)$d")" ] && ex="$ex ':(top,exclude)$d'"; done
+[ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"; echo "records=$dir/records"; echo "worktrees=$dir/worktrees"
+cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; val() { [ -f "$cfg" ] && sed -n "s/^$k:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" | head -1; }
+loc=$(k=location val); fd=$(k=friction_dir val); md=$(k=memory_dir val)
+fd=${fd:-docs/friction-log}; md=${md:-docs/memory}; ex=; for d in "${fd%/}" "${md%/}"; do
+  { [ "$loc" = repo ] || [ -n "$(git status --porcelain -- ":(top)$d")" ]; } && ex="$ex ':(top,exclude)$d'"; done
 [ -n "$ex" ] && ex="-- ':(top)'$ex"; echo "lesson_excludes=$ex"
 )
 ```
@@ -57,7 +58,7 @@ cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; ex=; for kd 
 
 ## Lessons
 
-The plan phase reads lessons once into the Plan's **Lessons**, which every chunk brief carries ([PLAN.md](PLAN.md)). When the user corrects you, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install) passing `log ship-it`, and append that lesson to **Lessons** so later chunks get it; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool lists neither name, skip these calls silently; they never block ship-it.
+The main thread reads lessons once, at the plan phase's start: it applies ship-it's workflow entries itself and copies the code-facing ones into the Plan's **Lessons**, which every chunk brief carries ([PLAN.md](PLAN.md)). When the user corrects you, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install) passing `log ship-it`, and append that lesson to **Lessons** so later chunks get it; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool lists neither name, skip these calls silently; they never block ship-it.
 
 ## Subcommands
 
@@ -66,9 +67,9 @@ Read only the file the row names, then follow it.
 | Invocation | Read |
 |---|---|
 | `/ship-it <task text \| ISSUE-ID \| path.md> [--quick]` | [GRILL.md](GRILL.md). If an unfinished state file exists for this branch, ask: resume it, or start the new feature on a new branch. |
-| `/ship-it` (no arguments) | Resume by the state's `phase`: `grilling` [GRILL.md](GRILL.md), `planning` [PLAN.md](PLAN.md), `implementing` [CHUNK.md](CHUNK.md), `reviewing` [REVIEW.md](REVIEW.md), `finishing` [FINISH.md](FINISH.md), `done`: report done and offer `/ship-it pr` and `/ship-it clean --current`. No state file → say so and show the start command. |
+| `/ship-it` (no arguments) | Resume by the state's `phase`: `grilling` [GRILL.md](GRILL.md), `planning` [PLAN.md](PLAN.md), `implementing` [CHUNK.md](CHUNK.md), `reviewing` [REVIEW.md](REVIEW.md), `finishing` [FINISH.md](FINISH.md), `done`: print exactly ``Feature <feature> done. Next: open the PR · `/ship-it pr`, or clean up · `/ship-it clean --current` ``. No state file → print exactly ``No ship-it feature on `<branch>`. Next: start one · `/ship-it <task text \| ISSUE-ID \| path.md>` ``. |
 | `/ship-it next [message]` | [CHUNK.md](CHUNK.md): commits the handed-off chunk, then implements the next |
-| `/ship-it mode <chunk \| review \| auto>` | Set the state's `autonomy`, say so, then resume as `/ship-it` does |
+| `/ship-it mode <chunk \| review \| auto>` | Set the state's `autonomy`, print exactly `Autonomy: <level>.`, then resume as `/ship-it` does |
 | `/ship-it status [--all]` | [STATUS.md](STATUS.md) |
 | `/ship-it review` | [REVIEW.md](REVIEW.md) (also starts an extra review round on request) |
 | `/ship-it pr [--draft \| --ready]` | [PR.md](PR.md) |
@@ -85,11 +86,6 @@ On every phase change, set `phase` in the state frontmatter. Phases follow each 
 | a worktree tool | enter a new feature's worktree with it | ask the user to open a session in the worktree |
 | per-subagent reasoning effort | set it as the review phase says | skip it |
 | a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |
-
-## Dependencies
-
-- `verify` (optional): a repo's own review skill in `.claude/skills/verify/` or `.agents/skills/verify/`, read by path; without it, the review phase runs its two reviewers.
-- `lessons`: bundled with this repo, no install.
 
 ## End of every turn
 

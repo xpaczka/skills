@@ -4,7 +4,9 @@ Turns settled **Decisions** into approved, commitable **Chunks** in the state fi
 
 ## 1. Explore
 
-Brief one read-only explore subagent with the state's Ticket, Related work and Decisions. It finds what the decisions touch, calls the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install) passing `read ship-it` to return the entries that apply (skipped when neither name is listed), and reports exactly this, one item per line, `- none` under an empty heading:
+Call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install) passing `read ship-it`, skipped silently when neither is listed. This is the feature's one lessons read: apply its workflow entries yourself, and keep its code-facing entries for the Plan's **Lessons**.
+
+Then brief one read-only explore subagent with the state's Ticket, Related work and Decisions. It finds what the decisions touch and reports exactly this, one item per line, `- none` under an empty heading:
 
 ```
 files:
@@ -15,17 +17,15 @@ tests:
 - how similar code is tested: `command`
 risks:
 - risk: how a chunk covers it
-lessons:
-- <fix or fact> (`<file or command>`)
 open decisions:
 - <question> · recommended: <answer>
 ```
 
-This is the feature's one lessons read, and the subagent keeps file dumps and lessons text out of the main thread. Without subagents, do the same yourself, read-only, into the same report. Ask each open decision as its own question, recommended answer first, and add each answer to **Decisions** before drafting; never guess one silently.
+The subagent keeps file dumps out of the main thread. Without subagents, do the same yourself, read-only, into the same report. Ask each open decision as its own question, recommended answer first, and add each answer to **Decisions** before drafting; never guess one silently.
 
 ## 2. Draft
 
-Write the draft straight into the state file, as [STATE-FORMAT.md](STATE-FORMAT.md) defines: `## Plan` (**Approach** in 3–6 bullets, **Key files**, **Risks**, **Checks** from the configured `checks`, **Lessons** from the report's applying entries) and `## Chunks`, each `status: pending`, `kind: plan`. Order chunks so dependencies come first and the first proves the riskiest assumption (a tracer bullet). Every chunk:
+Write the draft straight into the state file, as [STATE-FORMAT.md](STATE-FORMAT.md) defines: `## Plan` (**Approach** in 3–6 bullets, **Key files**, **Risks**, **Checks** from the configured `checks`, **Lessons** from step 1's code-facing entries, in its line format) and `## Chunks`, each `status: pending`, `kind: plan`. Order chunks so dependencies come first and the first proves the riskiest assumption (a tracer bullet). Every chunk:
 
 - is a **vertical slice**, observable behaviour end to end where possible; never "all types, then all logic, then all UI";
 - leaves every configured check **green** on its own and ships its **tests in the same chunk**;
