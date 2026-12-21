@@ -2,14 +2,12 @@
 
 Agent-agnostic [Agent Skills](https://agentskills.io) (`SKILL.md` format) for a controlled, chunked development workflow. They work in Claude Code, Cursor and any other agent that reads `SKILL.md`.
 
-## Catalog
+## Skills
 
-| Skill | Invocation | Description |
-| --- | --- | --- |
-| [lessons](skills/lessons/SKILL.md) | Model | Friction (what slowed a run, its cost and fix) and memory (project facts learned the hard way), read when a skill starts and logged before it finishes, so the next run avoids the same mistake. Kept in `~/.agents/lessons/`, or in the repo when you ask. Called by ship-it, merge-parent-branch and web-ready-audit; ask it to "remember this" or run `lessons review`. |
-| [merge&#8209;parent&#8209;branch](skills/merge-parent-branch/SKILL.md) | User | Merge the parent branch into the current one: sync both with the remote, resolve conflicts so neither side's fix or feature is lost, then commit and push after one approval. |
-| [ship&#8209;it](skills/ship-it/SKILL.md) | User | Grill → plan → small chunks, each built by a subagent, that you commit with one click or ship-it commits at the autonomy you pick (`chunk`, `review`, `auto`) → independent review, through the repo's own `verify` skill when it has one. Worktrees and parallel chunks for independent work. State and history live in `~/.agents/ship-it/`, never in the repo. |
-| [web&#8209;ready&#8209;audit](skills/web-ready-audit/SKILL.md) | User | Audit a website or web app before launch, on any stack: what is missing or misconfigured, as Blocker, Should fix and Nice to have findings. Report only, never edits. |
+- [ship-it](skills/ship-it/SKILL.md) · `/ship-it` · Takes a feature from questions to a PR in small, reviewed chunks.
+- [merge-parent-branch](skills/merge-parent-branch/SKILL.md) · `/merge-parent-branch` · Merges the parent branch in and resolves conflicts without losing either side.
+- [web-ready-audit](skills/web-ready-audit/SKILL.md) · `/web-ready-audit` · Audits a site or app before launch. Reports only.
+- [lessons](skills/lessons/SKILL.md) · used by the other skills · Remembers mistakes and project facts between runs.
 
 ## Install
 

@@ -20,7 +20,7 @@ The Skill tool takes one skill per call. A step that needs two is two calls: `Ca
 
 This only works for a **model-invoked** target. When a step depends on a user-invoked skill, address the human: "tell the user to run `/<name>`".
 
-Prose that names skills for a human to pick from (the README catalog, a list of next commands) invokes nothing, so it keeps `/name` labels.
+Prose that names skills for a human to pick from (the README skill list, a list of next commands) invokes nothing, so it keeps `/name` labels.
 
 ### Exception: reading a user-invoked skill by path
 

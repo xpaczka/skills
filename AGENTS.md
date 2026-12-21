@@ -9,17 +9,16 @@ Agent Skills (`SKILL.md` format) that work in Claude Code, Cursor, Codex and any
 - Skill folders are Markdown-only ([authoring.md](.agents/authoring.md#markdown-only)): no scripts, no `agents/openai.yaml`, so they pass the Claude plugin directory's file-type rules and install in any harness. Repo tooling lives in `scripts/`, outside every skill.
 - No `version` in `.claude-plugin/*.json`: Claude Code gives plugin users a new copy only when the version changes, so without one installs follow commits, as `npx skills update` does by folder hash. `scripts/check.sh` fails on a `version`.
 
-## Catalog
+## Skill list
 
-Every skill has a row in the `README.md` catalog table, with the name linked to its `SKILL.md` and its invocation (`User` or `Model`):
+Every skill has one line under `## Skills` in `README.md`: the name linked to its `SKILL.md`, then its command for a user-invoked skill (who reaches it is set in [invocation.md](.agents/invocation.md)), then a short sentence on what it does. Keep it short; the details live in the skill.
 
 ```md
-| [ship&#8209;it](skills/ship-it/SKILL.md) | User | One-line description. |
+- [ship-it](skills/ship-it/SKILL.md) · `/ship-it` · Takes a feature from questions to a PR in small, reviewed chunks.
+- [lessons](skills/lessons/SKILL.md) · used by the other skills · Remembers mistakes and project facts between runs.
 ```
 
-In the link text, write each hyphen as `&#8209;` (a non-breaking hyphen), so GitHub keeps the name on one line: `[web&#8209;ready&#8209;audit](skills/web-ready-audit/SKILL.md)`. The path keeps plain hyphens.
-
-`scripts/check.sh` enforces it: exactly one row per skill, that link text, `User` exactly when the frontmatter sets `disable-model-invocation: true`, and no row for a skill that does not exist.
+`scripts/check.sh` enforces it: exactly one item per skill, the name as link text, the `` `/name` `` command exactly when the frontmatter sets `disable-model-invocation: true`, and no item for a skill that does not exist.
 
 ## Develop
 

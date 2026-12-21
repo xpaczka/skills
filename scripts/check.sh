@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README skill item with the name as link text and a `/name` command exactly when user-invoked, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), README skill items linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,17 +28,17 @@ frontmatter_value() {
   ' "$1" | yaml_scalar
 }
 
-# Prints one line per README catalog row, "line<TAB>path<TAB>link text<TAB>invocation", for rows under "## Catalog".
-catalog_rows() {
-  awk -F'|' '
-    /^## / { inside = ($0 == "## Catalog"); next }
-    !inside || $0 !~ /^\| *\[/ { next }
+# Prints one line per README skill item, "line<TAB>path<TAB>link text<TAB>rest of the line", for "- [name](path) ..." items under "## Skills".
+skill_items() {
+  awk '
+    /^## / { inside = ($0 == "## Skills"); next }
+    !inside || $0 !~ /^- \[[^]]*\]\([^)]*\)/ { next }
     {
-      link = $2; inv = $3
-      gsub(/^ +| +$/, "", link); gsub(/^ +| +$/, "", inv)
+      match($0, /^- \[[^]]*\]\([^)]*\)/)
+      link = substr($0, 3, RLENGTH - 2); rest = substr($0, RLENGTH + 1)
       text = link; sub(/^\[/, "", text); sub(/\]\(.*$/, "", text)
-      path = link; sub(/^[^(]*\(/, "", path); sub(/\).*$/, "", path)
-      printf "%d\t%s\t%s\t%s\n", NR, path, text, inv
+      path = link; sub(/^[^(]*\(/, "", path); sub(/\)$/, "", path)
+      printf "%d\t%s\t%s\t%s\n", NR, path, text, rest
     }
   ' README.md
 }
@@ -82,7 +82,7 @@ normalize_path() {
 }
 
 shopt -s nullglob
-catalog=$(catalog_rows)
+skill_list=$(skill_items)
 # Every SKILL.md carries the structured-question capability row exactly as .agents/authoring.md states it.
 question_row=$(grep -m1 '^| a structured question UI |' .agents/authoring.md || true)
 [ -n "$question_row" ] || fail ".agents/authoring.md: missing the '| a structured question UI |' row in its capability table"
@@ -133,28 +133,30 @@ for dir in "${dirs[@]}"; do
     esac
   done < <(git ls-files --cached --others --exclude-standard -- ":(glob)$dir/*")
 
-  # Exactly one README catalog row, its link text the name with non-breaking hyphens, its invocation matching the frontmatter.
-  rows=$(printf '%s\n' "$catalog" | awk -F'\t' -v p="$skill" '$2 == p')
+  # Exactly one README skill item, its link text the name, with a `/name` command exactly when user-invoked.
+  rows=$(printf '%s\n' "$skill_list" | awk -F'\t' -v p="$skill" '$2 == p')
   count=$(printf '%s' "$rows" | grep -c . || true)
   if [ "$count" -ne 1 ]; then
-    fail "README.md: $count catalog rows link $skill (need exactly 1)"
+    fail "README.md: $count items under '## Skills' link $skill (need exactly 1)"
   else
-    IFS=$'\t' read -r row_line _ row_text row_inv <<< "$rows"
-    want_text=$(printf '%s' "$name" | sed 's/-/\&#8209;/g')
-    [ "$(frontmatter_value "$skill" disable-model-invocation)" = "true" ] && want_inv=User || want_inv=Model
-    [ "$row_text" = "$want_text" ] || fail "README.md:$row_line: link text must be '$want_text' (each '-' as '&#8209;')"
-    [ "$row_inv" = "$want_inv" ] || fail "README.md:$row_line: invocation must be '$want_inv' for $name"
+    IFS=$'\t' read -r row_line _ row_text row_rest <<< "$rows"
+    [ "$row_text" = "$name" ] || fail "README.md:$row_line: link text must be '$name'"
+    if [ "$(frontmatter_value "$skill" disable-model-invocation)" = "true" ]; then
+      [[ "$row_rest" == *"\`/$name\`"* ]] || fail "README.md:$row_line: user-invoked $name needs its command \`/$name\` in the item"
+    else
+      [[ "$row_rest" != *"\`/"* ]] || fail "README.md:$row_line: model-invoked $name gets no \`/command\` in the item"
+    fi
   fi
 
   [ "$errors" -eq "$before" ] && echo "✔ $name"
 done
 
-# Every catalog row links an existing skill.
+# Every README skill item links an existing skill.
 while IFS=$'\t' read -r row_line row_path _ _; do
   [ -n "$row_line" ] || continue
   [[ "$row_path" =~ ^skills/[^/]+/SKILL\.md$ ]] && [ -f "$row_path" ] \
-    || fail "README.md:$row_line: catalog row links '$row_path', which is not an existing skills/<name>/SKILL.md"
-done <<< "$catalog"
+    || fail "README.md:$row_line: skill item links '$row_path', which is not an existing skills/<name>/SKILL.md"
+done <<< "$skill_list"
 
 # Relative links inside skills stay in the linking skill's folder (npx copies each folder on its own) and resolve to
 # a file, relative to the linking file and without any #anchor.
