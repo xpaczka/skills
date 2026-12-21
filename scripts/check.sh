@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, line budgets, file layout, openai.yaml, one README catalog row with the right link text and invocation), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -97,10 +97,22 @@ for dir in "${dirs[@]}"; do
   lines=$(($(wc -l < "$skill")))
   [ "$lines" -le "$SKILL_MAX" ] || fail "$skill: $lines lines (budget $SKILL_MAX)"
 
-  # Reference files sit flat beside SKILL.md with UPPERCASE names; the only subfolders are scripts/ and agents/.
+  # Skills are Markdown-only: .md files at the root plus agents/openai.yaml. Files come from git (so ignored ones
+  # such as .DS_Store pass); folders from disk, so an empty or ignored-only subfolder still fails.
+  only="a skill folder holds only .md files at its root and agents/openai.yaml (skills are Markdown-only)"
   while IFS= read -r sub; do
-    case "${sub##*/}" in scripts | agents) ;; *) fail "$sub: only scripts/ and agents/ may sit in a skill folder" ;; esac
-  done < <(find "$dir" -mindepth 1 -maxdepth 1 -type d)
+    fail "$sub/: subfolder not allowed; $only"
+  done < <(find "$dir" -mindepth 1 -type d ! -path "$dir/agents")
+  while IFS= read -r file; do
+    rel=${file#"$dir"/}
+    case "$rel" in
+      agents/openai.yaml) ;;
+      agents/*) fail "$file: file not allowed; $only" ;;
+      */*) ;; # its subfolder already failed above
+      *.md) ;;
+      *) fail "$file: file not allowed; $only" ;;
+    esac
+  done < <(git ls-files --cached --others --exclude-standard -- "$dir")
   while IFS= read -r file; do
     lines=$(($(wc -l < "$file")))
     [ "$lines" -le "$FILE_MAX" ] || fail "$file: $lines lines (budget $FILE_MAX)"

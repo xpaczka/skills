@@ -67,7 +67,7 @@ An **auth cookie** has a session-like name (`sess`, `sid`, `auth`, `token`, `jwt
 
 ## CORS
 
-Before the homepage run, pass up to 5 same-origin GET API routes from the source that return user data (`/api/me`, `/api/user`, `/api/session`, `/api/auth/session`) with `--api <path>`.
+Before the homepage run, pick up to 5 same-origin GET API routes from the source that return user data (`/api/me`, `/api/user`, `/api/session`, `/api/auth/session`) and add them to the request list: the homepage run sends each a CORS GET.
 
 - A `cors` entry with `reflected` true and `allowCredentials` `true`: B, any site can read the user's data with their cookies.
 - `reflected` true without credentials, or `allowOrigin` `*` on an API route that returns user data: S.

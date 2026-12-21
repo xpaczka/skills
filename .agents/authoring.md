@@ -7,7 +7,7 @@ Call the Skill tool with "writing-for-agents" before writing or editing a skill 
 - `SKILL.md` holds only what every branch needs: a router of subcommands, hard rules, and pointers.
 - What only some branches reach goes in a reference file beside `SKILL.md`, behind a pointer such as "read [PLAN.md](PLAN.md)". The agent reads it only when that branch runs.
 - Reference files sit flat at the skill root with UPPERCASE names (`PLAN.md`, `REVIEW.md`). A template the skill fills in at runtime is `<NAME>-FORMAT.md` (`STATE-FORMAT.md`); a non-Markdown format goes in a fenced block inside one (`CONFIG-FORMAT.md` wraps YAML).
-- Only two subfolders: `scripts/` and `agents/` (`openai.yaml`). No `.md` file lives in a subfolder.
+- Markdown only: `.md` files at the skill root plus `agents/openai.yaml`. No other file or subfolder (see [Markdown only](#markdown-only)).
 - Budgets: `SKILL.md` at most 120 lines, any other `.md` in the skill at most 150. Over budget means split by branch, not trim to fit.
 
 `scripts/check.sh` enforces the naming, placement and budgets.
@@ -27,9 +27,9 @@ Skills degrade gracefully outside Claude Code. A step that depends on a harness 
 
 A skill that relies on a skill from another repo names it, gives its install line in `SKILL.md`'s **Dependencies** section, and carries a 2 to 3 line fallback at the step that uses it, so the step still works when the skill is missing.
 
-## Scripts
+## Markdown only
 
-Bundled scripts live in `skills/<name>/scripts/`, are zero-dependency (POSIX shell or Node 22 or later), and are invoked by path relative to the skill folder. A script replaces a lookup the agent would otherwise do by hand in many tool calls.
+A skill holds no scripts or other code, so its folder passes the Claude plugin directory's file-type rules and installs in any harness. A lookup the agent repeats becomes a command block or recipe in a reference file, as ship-it's Locate state block and merge-parent-branch's CONTEXT.md do. Write it to run in one shell call and to behave the same in bash and zsh: wrap it in `( … )` or `sh <<'EOF'`. Where a lookup needs many requests, the recipe batches them in a loop (web-ready-audit's PROBE.md).
 
 ## Formatting
 

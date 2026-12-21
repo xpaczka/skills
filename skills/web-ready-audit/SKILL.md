@@ -14,7 +14,7 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 ## Hard rules
 
 - **Report only.** Read project files; leave every one of them as it is. Fixes go in the report as one-line suggestions. The only writes are the build's own output and a dependency install the user approved.
-- **Read-only GETs.** Every request to the audited site is a GET. Before the first probe run, tell the user which URLs and paths you will request. No POSTs, form submissions or logins.
+- **Read-only GETs.** Every request to the audited site is a GET. Before the first request, show the user the request list ([PROBE.md](PROBE.md#runs)). No POSTs, form submissions or logins.
 - **Raw HTML.** Judge the HTML the server sends, the way crawlers and link-preview scrapers see it. A tag that only appears after client-side JavaScript runs is absent.
 - **Evidence and a fix.** Every finding cites a `file:line` or a URL, and gives a one-line fix.
 - **Current guidance.** Report only what search engines and platforms use today; the CHECKS files encode it. Folklore (meta keywords, sitemap `priority`, `rel=prev/next`) is never a finding.
@@ -32,9 +32,9 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 3. **Source.** In the app, find the files behind the head, robots.txt and the sitemap (static files or generators), and the deploy config. Grep for `noindex`, `canonical`, `robots`, `sitemap`, `<title`, `lang=`, `og:`, `twitter:`, `icon`, `manifest` and `ld+json`. Keep each hit's `file:line` for the findings. Also collect the URLs later runs will request: the project's other hosts ([CHECKS-CRAWL.md](CHECKS-CRAWL.md#preview-and-staging-hosts)) and, when a redirect map shows, up to 10 old URLs ([CHECKS-OPS.md](CHECKS-OPS.md#migration-redirects)).
 4. **Build** the app, then typecheck and lint when it has them ([DISCOVER.md](DISCOVER.md#build)). With dependencies missing, ask once before a frozen install.
 5. **Runtime.** A target URL is the live site. Without one, serve the build on a free port and use `http://localhost:<port>` ([DISCOVER.md](DISCOVER.md#serve-locally)).
-6. **Requests.** Pick the `--api` routes ([CHECKS-SECURITY.md](CHECKS-SECURITY.md#cors)), run the probe with `--list-probes`, passing each step-3 URL with `--pages <url>`, and show the user that list, plus the step-8 pages (and the imprint page when the Germany and Austria check runs), the dependency audit's registry request and, when the mail check will run, its DNS lookups. Nothing outside that list is requested. Then send them.
-7. **Homepage.** Run the probe on the target ([PROBE.md](PROBE.md)).
-8. **Pages.** Take candidates from `sites[].sitemap.urls`, else the homepage's `html.internalLinks`, plus the routes in the source. Under 15 candidates, check them all; otherwise check one page per route template (same path shape, one varying segment), at most 25. Run the probe on them with `--pages-only`, together with the step-3 URLs and the imprint page. Then stop a local server.
+6. **Requests.** Pick the API routes for the CORS check ([CHECKS-SECURITY.md](CHECKS-SECURITY.md#cors)), write the request list ([PROBE.md](PROBE.md#runs)) with each step-3 URL in it, and show the user that list, plus the step-8 pages (and the imprint page when the Germany and Austria check runs), the dependency audit's registry request and, when the mail check will run, its DNS lookups. Nothing outside that list is requested. Then send them.
+7. **Homepage.** Do the homepage run on the target ([PROBE.md](PROBE.md)).
+8. **Pages.** Take candidates from `sites[].sitemap.urls`, else the homepage's `html.internalLinks`, plus the routes in the source. Under 15 candidates, check them all; otherwise check one page per route template (same path shape, one varying segment), at most 25. Do the pages-only run on them, together with the step-3 URLs and the imprint page. Then stop a local server.
 9. **Judge.** Apply every rule in the checks file of each category below; a local run also follows [DISCOVER.md](DISCOVER.md#judging-local-output). Done when every rule has a verdict: a finding, a pass, "not verifiable" or "not verified locally", with the reason.
 10. **Report** in the shape of [REPORT-FORMAT.md](REPORT-FORMAT.md).
 
@@ -59,6 +59,6 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 
 | If the environment has… | do | else |
 |---|---|---|
-| `node` 22 or later, `bun` or `deno` | run `scripts/probe.mjs` | gather the PROBE.md fact list with `curl`, `wget` or `python3`, else the harness's web fetch; mark facts no tool can get as unverified |
+| `curl`, `wget` or `python3` | gather the PROBE.md facts with the first of them | use the harness's web fetch; mark facts it cannot get as unverified |
 | background commands | start the local server in the background and stop it by its handle | `<command> > <log> 2>&1 &`, keep `$!`, stop with `kill` |
 | a structured question UI | use it for multiple-choice questions | numbered plain-text questions |

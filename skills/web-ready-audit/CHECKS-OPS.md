@@ -24,7 +24,7 @@ Each runs only when its signal shows in the source or the probe facts. The repor
 ### Mail authentication
 
 - **Signal**: a mail SDK or setting (`nodemailer`, `resend`, `@sendgrid/mail`, `postmark`, `mailgun.js`, `@aws-sdk/client-ses`, `@react-email/*`, SMTP env vars, Django `EMAIL_BACKEND`, Rails `action_mailer`, Laravel `MAIL_MAILER`).
-- **Domain**: the sending address (`from:` in code, `MAIL_FROM`, `EMAIL_FROM`, `DEFAULT_FROM_EMAIL`), else the site's apex. Run `probe.mjs --mail-dns <domain>`, adding `--dkim-selector <name>` for a selector the provider config names.
+- **Domain**: the sending address (`from:` in code, `MAIL_FROM`, `EMAIL_FROM`, `DEFAULT_FROM_EMAIL`), else the site's apex. Do the mail DNS run ([PROBE.md](PROBE.md#runs)) for it, adding any DKIM selector the provider config names.
 - No SPF record and no DKIM key found: B. Gmail requires SPF or DKIM of every sender.
 - More than one `spf.records`, `all` `+all`, or `lookups` above 10: B, SPF fails. `lookups` counts the top level only and nested includes add more, so 8 to 10: S. `all` `?all` or null: S.
 - No `dmarc.records`: B. Gmail requires DMARC of bulk senders, and without it anyone can spoof the domain. `p` `none`: N, monitoring only, which Gmail accepts.
@@ -35,13 +35,13 @@ Each runs only when its signal shows in the source or the probe facts. The repor
 ### Germany and Austria
 
 - **Signal**: `lang` or a locale `de`, `de-DE` or `de-AT`, a `.de` or `.at` domain, or a `de` hreflang.
-- **Imprint** (§5 DDG for commercial digital services): no `html.legalLinks` entry to an imprint (`impressum`, `imprint`, `legal-notice`) on every checked page: S. The law requires the provider information to be easy to recognize, directly reachable and always available, which in practice means a footer link. The imprint page from `legalLinks` joins the step-8 `--pages-only` run; one missing a name, a postal address or an email address: S.
+- **Imprint** (§5 DDG for commercial digital services): no `html.legalLinks` entry to an imprint (`impressum`, `imprint`, `legal-notice`) on every checked page: S. The law requires the provider information to be easy to recognize, directly reachable and always available, which in practice means a footer link. The imprint page from `legalLinks` joins the step-8 pages-only run; one missing a name, a postal address or an email address: S.
 - **Accessibility statement** (European Accessibility Act, in Germany the BFSG, in force for services from 28 June 2025): the site sells to consumers (cart, checkout, booking, paid signup) and no `legalLinks` entry leads to an accessibility statement (`barrierefreiheit`, `accessibility`): S. Add "verify yourself": micro-enterprises (fewer than 10 people and at most EUR 2 million turnover or balance sheet) are exempt for services.
 
 ### Migration redirects
 
 - **Signal**: a redirect map (many entries in `redirects()`, `_redirects`, `vercel.json`, an nginx or `.htaccess` rule list, a CSV or JSON of old URLs) or an old domain named in the source.
-- SKILL.md picks up to 10 old URLs from the map in step 3 and probes them with `--pages-only`. One that ends 404 or 5xx: B, inbound links and rankings are lost. Many old URLs landing on the homepage: B, search engines treat that as a soft 404. A 302 or 307 hop: S. More than one hop: N.
+- SKILL.md picks up to 10 old URLs from the map in step 3 and probes them in the pages-only run. One that ends 404 or 5xx: B, inbound links and rankings are lost. Many old URLs landing on the homepage: B, search engines treat that as a soft 404. A 302 or 307 hop: S. More than one hop: N.
 
 ### Ads
 
