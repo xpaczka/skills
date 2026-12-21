@@ -14,7 +14,7 @@ Harnesses that honour `disable-model-invocation` (Claude Code) hide a user-invok
 
 ## Dependencies between skills
 
-A skill's own step that runs another skill says so with the tool: `Call the Skill tool with "tdd"`. Naming the tool fires it far more reliably than a `/tdd` dropped into prose, and the bare name assumes no harness's trigger syntax. Never link into another skill's folder (`../other/FILE.md`); material a skill owns is reached by calling that skill.
+A skill's own step that runs another skill says so with the tool: `Call the Skill tool with "lessons"`. Naming the tool fires it far more reliably than a `/lessons` dropped into prose, and the bare name assumes no harness's trigger syntax. Never link into another skill's folder (`../other/FILE.md`); material a skill owns is reached by calling that skill.
 
 A plugin install lists every skill of this repo under the plugin namespace (`xpaczka:lessons`), and the Skill tool may not resolve the bare name. A call to a sibling names both forms once, `"lessons" (listed as "xpaczka:lessons" in a plugin install)`, and its fallback fires only when neither is listed, so a plugin install never skips the call silently.
 
@@ -26,10 +26,6 @@ Prose that names skills for a human to pick from (the README skill list, a list 
 
 ### Exception: reading a user-invoked skill by path
 
-A skill may follow a user-invoked external skill's instructions by reading its `SKILL.md` from disk when telling the human to run it would break the calling workflow. The step searches the known install folders for that `SKILL.md`, reads it (or passes its path to a subagent), and gives a fallback for when nothing is found. The uses today, all in `ship-it`, each owning its search order:
-
-- the review phase's ship-it reviewers ([REVIEW.md](../skills/ship-it/REVIEW.md), step 2b) pass `thermo-nuclear-code-quality-review` to the quality reviewer subagent;
-- the review phase ([REVIEW.md](../skills/ship-it/REVIEW.md), step 2a) follows the repo's own `verify` skill in the main thread, since it starts its own subagents; without it, step 2b runs;
-- the PR phase ([PR.md](../skills/ship-it/PR.md), step 2) follows an installed `create-pr` skill in the main thread; without it, step 3 writes the PR.
+A skill may follow a user-invoked external skill's instructions by reading its `SKILL.md` from disk when telling the human to run it would break the calling workflow. The step searches the known install folders for that `SKILL.md`, reads it (or passes its path to a subagent), and gives a fallback for when nothing is found. The one use today: `ship-it`'s review phase ([REVIEW.md](../skills/ship-it/REVIEW.md), step 2a) follows the repo's own `verify` skill in the main thread, since it starts its own subagents; without it, step 2b runs.
 
 External skills also need an install line and a fallback: see [authoring.md](authoring.md#dependencies-on-external-skills).

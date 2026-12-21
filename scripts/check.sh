@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README skill item with the name as link text and a `/name` command exactly when user-invoked, the structured-question row from .agents/authoring.md byte-identical in SKILL.md, no $1-style positional parameters in SKILL.md), README skill items linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README skill item with the name as link text and a `/name` command exactly when user-invoked, the structured-question row from .agents/authoring.md byte-identical in SKILL.md, no $1-style positional parameters in SKILL.md), README skill items linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) and lessons' config parsing (val(), loc=..., the fd=/md= default dirs) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -182,13 +182,15 @@ if [ ${#md_files[@]} -gt 0 ]; then
   done < <(relative_links "${md_files[@]}")
 fi
 
-# ship-it and lessons derive the repo key with the same lines, so one repo's state and lessons share a key.
-key_re='^(key=|\[ -n "\$key" \])'
-want=$(grep -E "$key_re" skills/ship-it/SKILL.md 2> /dev/null || true)
-if [ -z "$want" ]; then
-  fail "skills/ship-it/SKILL.md: no repo-key lines (key=... and [ -n \"\$key\" ]) in its Locate state block"
-elif [ "$(grep -E "$key_re" skills/lessons/SKILL.md 2> /dev/null || true)" != "$want" ]; then
-  fail "skills/lessons/SKILL.md: repo-key lines (key=... and [ -n \"\$key\" ]) must be byte-identical to skills/ship-it/SKILL.md's"
+# ship-it and lessons derive the repo key with the same lines, so one repo's state and lessons share a key, and ship-it's
+# Locate parses lessons' config (val(), location, default dirs) with lessons' own code, so lesson_excludes follows it.
+# grep -o takes only the shared part where ship-it's line carries more.
+shared_re='^(key=.*|\[ -n "\$key" \].*|loc=.*|fd=\$\{fd:-[^}]*\}; md=\$\{md:-[^}]*\})|val\(\) \{.*\}'
+want=$(grep -oE "$shared_re" skills/ship-it/SKILL.md 2> /dev/null || true)
+if [ "$(printf '%s' "$want" | grep -c .)" -ne 6 ]; then
+  fail "skills/ship-it/SKILL.md: Locate state needs the 3 repo-key lines and lessons' val(), loc= and fd=/md= defaults lines"
+elif [ "$(grep -oE "$shared_re" skills/lessons/SKILL.md 2> /dev/null || true)" != "$want" ]; then
+  fail "skills/lessons/SKILL.md: repo-key and config lines (key=, [ -n \"\$key\" ], val(), loc=, fd=/md= defaults) must be byte-identical to skills/ship-it/SKILL.md's"
 fi
 
 # Whitespace rules (LF, 2-space indent, final newline, no trailing whitespace outside Markdown), checked without extra tools.

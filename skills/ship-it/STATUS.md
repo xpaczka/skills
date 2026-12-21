@@ -4,9 +4,15 @@
 
 ## status
 
-Print, without doing any other work: feature ID and title, branch, phase, autonomy, each chunk with its status, open review findings, and the exact next command. No state file for this branch → "No feature in progress on `<branch>`." plus the start command.
+Print exactly this, without doing any other work: one line per chunk, and the IDs of findings still `untriaged` or `open`. No state file for this branch → ``No feature in progress on `<branch>`.`` and a Next line with the start command.
+```
+<feature>: <title> · `<branch>` · <phase> · <autonomy>
+- <N>. <title> · <status>
+Open findings: none | <R1.2, R1.4>
+Next: <action> · `<command>`
+```
 
-`/ship-it status --all`: one line per state file in `SHIP_IT_HOME/repos/<key>/work/`: feature, branch, phase, autonomy, chunks committed of total, the worktree that has the branch checked out (`git worktree list`), and the next command. Read only the frontmatter and chunk statuses.
+`/ship-it status --all`: one line per state file in `SHIP_IT_HOME/repos/<key>/work/`, exactly ``<feature> · <branch> · <phase> · <autonomy> · <committed>/<total> chunks · <worktree path | no worktree> · `<next command>` `` (the worktree that has the branch checked out, from `git worktree list`). Read only the frontmatter and chunk statuses.
 
 ## clean
 
