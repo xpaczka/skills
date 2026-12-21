@@ -4,7 +4,7 @@ Each conflicted file ends resolved, staged, and with a one-line rationale. Done 
 
 ## 1. Context
 
-Start from the output of `scripts/context.sh conflicts` (in this skill's folder; run it now if you have not): the merge-base, both tips, and per conflicted file git's conflict status, the base, ours and theirs blob IDs, and each side's commits since the merge-base that touched the file, each with its patch to that file.
+Start from the output of the [CONTEXT.md](CONTEXT.md#conflicts) `conflicts` recipe (run it now if you have not): the merge-base, both tips, and per conflicted file git's conflict status, the base, ours and theirs blob IDs, and each side's commits since the merge-base that touched the file, each with its patch to that file.
 
 Then, per file:
 
@@ -31,7 +31,7 @@ Read the whole function or block around a hunk, not only the markers: a fix outs
 
 ## 3. Resolve or ask
 
-Resolve on your own when the intents fit together. Ask when they contradict, when a side's intent stays unclear after reading its commits, or when the table says ask. A question names `file:line`, each side's change and intent in a sentence, and the options with your recommendation first. Group the questions about one file into one message.
+Resolve on your own when the intents fit together. Ask when they contradict, when a side's intent stays unclear after reading its commits, or when the table says ask. A question names `file:line`, each side's change and intent in a sentence, and the options with your recommendation first. Ask one question per dialog, finishing one file's questions before the next file's.
 
 Write the resolved file, check it has no marker lines left, and `git add` it. Keep its rationale as one line: what each side meant and how both survive, such as "kept develop's rounding fix inside the branch's extracted `applyDiscount`".
 
@@ -52,10 +52,10 @@ Install declined or no known generator: keep the parent's version staged and say
 
 ## Parallel analysis
 
-With 5 or more conflicted files and a harness with subagents, give each file to its own subagent. Its brief: the file's block from `context.sh`, the merge-base, the parent ref, and this file's sections 1 to 3. It reads, writes nothing, and returns:
+With 5 or more conflicted files and a harness with subagents, give each file to its own subagent. Its brief: the file's block from the `conflicts` recipe's output, the merge-base, the parent ref, and this file's sections 1 to 3. It reads, writes nothing, and returns:
 
 - the full proposed content of the file (or "port to <path>" for a move);
 - the rationale line;
 - any question it would ask, with the options and its recommendation.
 
-You collect every result, ask the gathered questions together, then write, check and stage each file yourself.
+You collect every result first, then ask the gathered questions one per dialog, file by file, then write, check and stage each file yourself.

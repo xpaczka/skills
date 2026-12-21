@@ -4,7 +4,7 @@ Runs when no argument names the parent, after SKILL.md has ruled out the default
 
 ## 1. Signals
 
-Run `scripts/context.sh parent` (in this skill's folder) once, after the fetch. It prints:
+Run the [CONTEXT.md](CONTEXT.md#default-and-parent) recipe with mode `parent` once, after the fetch. It prints:
 
 - `default`: the remote's default branch.
 - `pr_base`: the base branch of the open PR for this branch. The strongest signal: it is where the team will merge the work.
