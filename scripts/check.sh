@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -77,6 +77,9 @@ relative_links() {
 
 shopt -s nullglob
 catalog=$(catalog_rows)
+# Every SKILL.md carries the structured-question capability row exactly as .agents/authoring.md states it.
+question_row=$(grep -m1 '^| a structured question UI |' .agents/authoring.md || true)
+[ -n "$question_row" ] || fail ".agents/authoring.md: missing the '| a structured question UI |' row in its capability table"
 dirs=(skills/*/)
 [ ${#dirs[@]} -eq 0 ] && echo "· no skills yet"
 
@@ -96,6 +99,8 @@ for dir in "${dirs[@]}"; do
 
   lines=$(($(wc -l < "$skill")))
   [ "$lines" -le "$SKILL_MAX" ] || fail "$skill: $lines lines (budget $SKILL_MAX)"
+  [ -z "$question_row" ] || grep -qxF -- "$question_row" "$skill" \
+    || fail "$skill: capability table needs the '| a structured question UI |' row exactly as in .agents/authoring.md"
 
   # Skills are Markdown-only: .md files at the root plus agents/openai.yaml. Files come from git (so ignored ones
   # such as .DS_Store pass); folders from disk, so an empty or ignored-only subfolder still fails.

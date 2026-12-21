@@ -39,4 +39,4 @@ You merge the parent branch into the current branch end to end: sync both with t
 |---|---|---|
 | subagents, and 5 or more conflicted files | analyse one file per subagent ([RESOLVE.md](RESOLVE.md#parallel-analysis)) | analyse the files one by one |
 | `gh`, authenticated, with a GitHub remote | read the PR title and body behind each side's commits | infer intent from commit messages and diffs only |
-| a structured question UI | use it for multiple-choice questions | numbered plain-text questions |
+| a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |

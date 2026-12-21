@@ -11,9 +11,9 @@ Every skill carries `agents/openai.yaml` beside its `SKILL.md` with the Codex pi
 
 ## Dependencies between skills
 
-A skill's own step that runs another skill says so with the tool: `Call the Skill tool with "grilling"`. Naming the tool fires it far more reliably than a `/grilling` dropped into prose, and the bare name assumes no harness's trigger syntax. Never link into another skill's folder (`../other/FILE.md`); material a skill owns is reached by calling that skill.
+A skill's own step that runs another skill says so with the tool: `Call the Skill tool with "tdd"`. Naming the tool fires it far more reliably than a `/tdd` dropped into prose, and the bare name assumes no harness's trigger syntax. Never link into another skill's folder (`../other/FILE.md`); material a skill owns is reached by calling that skill.
 
-The Skill tool takes one skill per call. A step that needs two is two calls: `Call the Skill tool twice, for "grilling" and "tdd"`.
+The Skill tool takes one skill per call. A step that needs two is two calls: `Call the Skill tool twice, for "tdd" and "pr"`.
 
 This only works for a **model-invoked** target. When a step depends on a user-invoked skill, address the human: "tell the user to run `/<name>`".
 

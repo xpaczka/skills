@@ -22,7 +22,7 @@ Done when every fact key has a value or is deliberately empty.
 
 ## 2. Ask the decisions
 
-Show the detected facts as one compact block, then ask in a single round (structured question UI if the harness has one):
+Show the detected facts as one compact block, then ask each decision below as its own dialog, in this order, skipping those that do not apply:
 
 1. **PR default**: `draft` or `ready`. Recommend the global value, or `draft` if there is none.
 2. **Default tracker writes**: `none`, `comment`, or `comment+status`. Recommend the global value, or `none`. Skip when `tracker.kind` is `none`.

@@ -29,19 +29,19 @@ Create it from [STATE-FORMAT.md](STATE-FORMAT.md): frontmatter filled, `phase: g
 
 Search `SHIP_IT_HOME/repos/<key>/records/` for the ticket's ID, its linked IDs, and 3–5 key domain terms from the ticket. For each relevant record, read its **Decisions** and **Notes for future work**, then add a **Related work** bullet naming the decision this feature inherits.
 
-Inherited decisions count as already settled. If the ticket contradicts one, that conflict is the first question in step 5.
+Inherited decisions count as already settled. If the ticket contradicts one, that conflict is the first frontier question in step 5.
 
 ## 5. Grill
 
-Facts (what the code does, which APIs exist, versions) are yours to find; dispatch subagents for them when the harness has subagents. Decisions are the user's.
+Facts (what the code does, which APIs exist, versions) are yours to look up, with subagents when the harness has them; never ask the user for a fact. Decisions are the user's. Ask **one question per dialog** and wait for its answer before the next.
 
-- **Full** (`quick: false`): Call the Skill tool with "grilling". Brief it with the ticket, the inherited decisions as "already settled", and what you know about the codebase.
-  - Fallback when `grilling` is missing: ask every open decision whose prerequisites are settled as one numbered round; give your recommended answer for each, worded so "yes" accepts it. Repeat until no decision is open and the user confirms you share an understanding.
-- **Quick** (`quick: true`): one round of the 2–3 decisions where a wrong guess would waste a whole chunk, each with a recommended answer.
-- **Autonomy**: add a question to the first round, full or quick: "Autonomy for this feature: chunk / review / auto?", one line on each from the SKILL.md Autonomy table, recommending `autonomy_default`, else `review`. Save the answer as `autonomy`.
-- **Tracker writes**: when `source` is a tracker and `tracker.kind` is not `none`, add a question to the first round: "Tracker writes for this feature: none / comment / comment+status?", recommending `tracker_writes_default`. Otherwise set `tracker_writes: none`.
-
-After **each** round, write the newly settled decisions into **Decisions** before asking the next round, so a cleared or compacted context loses nothing.
+1. **Autonomy**, the first question: "Autonomy for this feature: chunk / review / auto?", one line on each from the SKILL.md Autonomy table, recommending `autonomy_default`, else `review`. Save the answer as `autonomy`.
+2. **Tracker writes**, right after, when `source` is a tracker and `tracker.kind` is not `none`: "Tracker writes for this feature: none / comment / comment+status?", recommending `tracker_writes_default`. Otherwise set `tracker_writes: none` without asking.
+3. **Design tree**: map the open decisions and what each depends on. The **frontier** is every open decision whose prerequisites are settled.
+4. **Loop**: ask the frontier question that unblocks the most others: one line of context so it stands alone, then 2 to 4 options, the recommended one first and labelled. On the answer, write the settled decision into **Decisions** right away (a cleared or compacted context then loses nothing), recompute the frontier, and ask the next.
+   - An answer that asks for clarification or adds scope is not acceptance: answer it, or fold the new scope in as frontier questions.
+   - **Full** (`quick: false`): loop until the frontier is empty, then ask one closing question that summarises the decisions and asks the user to confirm you share that understanding.
+   - **Quick** (`quick: true`): ask only the 2 to 3 decisions where a wrong guess would waste a whole chunk.
 
 ## 6. Close
 
@@ -51,4 +51,4 @@ Decisions are written for a planner who never saw this conversation:
 - an **Out of scope** bullet listing what the user excluded;
 - constraints the user mentioned in passing (deadlines, files not to touch, compatibility).
 
-Done when the user has confirmed the shared understanding (full) or answered the round (quick), and every decision is in the state file. Then set `phase: planning`, say "Grilling done: N decisions saved.", and continue with [PLAN.md](PLAN.md) in the same turn.
+Done when the user has confirmed the shared understanding (full) or answered its questions (quick), and every decision is in the state file. Then set `phase: planning`, say "Grilling done: N decisions saved.", and continue with [PLAN.md](PLAN.md) in the same turn.

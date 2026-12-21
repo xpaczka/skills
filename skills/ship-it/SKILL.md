@@ -92,15 +92,15 @@ On every phase change, set `phase` in the state frontmatter.
 | subagents | implement every chunk in a fresh subagent, independent chunks in parallel waves; run reviewers in subagents | run them inline, each starting from only its brief |
 | a worktree tool | enter a new feature's worktree with it | ask the user to open a session in the worktree |
 | per-subagent reasoning effort | set it as the review phase says | skip it |
-| a structured question UI | use it for multiple-choice questions and every stop | numbered plain-text questions, plus the command to type |
+| a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |
 
 Phases follow each other in the same thread; never suggest clearing the context between them.
 
 ## Dependencies
 
-Each phase that uses one of these skills carries a short fallback for when it is missing. A skill installed through a plugin is listed under a prefix (`mattpocock-skills:grilling`): match on the name after the colon before deciding it is missing.
+Each phase that uses one of these skills carries a short fallback for when it is missing. A skill installed through a plugin is listed under a prefix (`mattpocock-skills:tdd`): match on the name after the colon before deciding it is missing.
 
-- `grilling`, `tdd`, `pr`: `npx skills add mattpocock/skills -s grilling -s tdd -s pr -g`
+- `tdd`, `pr`: `npx skills add mattpocock/skills -s tdd -s pr -g`
 - `thermo-nuclear-code-quality-review`: `npx skills add https://github.com/cursor/plugins/tree/main/cursor-team-kit/skills/thermo-nuclear-code-quality-review -g`
 - `verify` (optional): a repo's own review skill in `.claude/skills/verify/` or `.agents/skills/verify/`; without it, the review phase runs its two reviewers.
 - `create-pr` (optional, no public install): a PR skill installed as a Claude Code plugin; without it, `/ship-it pr` writes and opens the PR itself.

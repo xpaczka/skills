@@ -61,4 +61,4 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 |---|---|---|
 | `curl`, `wget` or `python3` | gather the PROBE.md facts with the first of them | use the harness's web fetch; mark facts it cannot get as unverified |
 | background commands | start the local server in the background and stop it by its handle | `<command> > <log> 2>&1 &`, keep `$!`, stop with `kill` |
-| a structured question UI | use it for multiple-choice questions | numbered plain-text questions |
+| a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |

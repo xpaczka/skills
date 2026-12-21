@@ -31,7 +31,7 @@ Read the whole function or block around a hunk, not only the markers: a fix outs
 
 ## 3. Resolve or ask
 
-Resolve on your own when the intents fit together. Ask when they contradict, when a side's intent stays unclear after reading its commits, or when the table says ask. A question names `file:line`, each side's change and intent in a sentence, and the options with your recommendation first. Group the questions about one file into one message.
+Resolve on your own when the intents fit together. Ask when they contradict, when a side's intent stays unclear after reading its commits, or when the table says ask. A question names `file:line`, each side's change and intent in a sentence, and the options with your recommendation first. Ask one question per dialog, finishing one file's questions before the next file's.
 
 Write the resolved file, check it has no marker lines left, and `git add` it. Keep its rationale as one line: what each side meant and how both survive, such as "kept develop's rounding fix inside the branch's extracted `applyDiscount`".
 
@@ -58,4 +58,4 @@ With 5 or more conflicted files and a harness with subagents, give each file to 
 - the rationale line;
 - any question it would ask, with the options and its recommendation.
 
-You collect every result, ask the gathered questions together, then write, check and stage each file yourself.
+You collect every result first, then ask the gathered questions one per dialog, file by file, then write, check and stage each file yourself.

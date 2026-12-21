@@ -6,7 +6,7 @@ Turns settled **Decisions** into approved, commitable **Chunks**. Entry: `phase:
 
 Enter the harness plan mode if it has one; otherwise stay read-only until approval. Find what the decisions touch: the files to change, existing helpers and patterns to reuse, how the repo tests similar code, and the configured `checks`. Use subagents for broad searches when the harness has them, so file dumps stay out of your context.
 
-If exploring reveals a decision the state does not settle, never guess it silently: draft the plan assuming your recommended answer, and list each such question above the draft with that answer, so one reply settles the questions and approves the plan. Add the answers to **Decisions**.
+If exploring reveals a decision the state does not settle, never guess it silently: before drafting, ask each such question as its own dialog, your recommended answer first, and add each answer to **Decisions** as it comes. Then draft on the settled decisions.
 
 ## 2. Draft
 
