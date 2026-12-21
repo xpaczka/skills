@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of root .md files, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,14 +25,6 @@ frontmatter_value() {
     NR == 1 { if ($0 != "---") exit; next }
     $0 == "---" { exit }
     index($0, key ":") == 1 { sub("^" key ":[[:space:]]*", ""); print; exit }
-  ' "$1" | yaml_scalar
-}
-
-# Prints the value of <parent>.<key> from a YAML <file> with 2-space indentation, or nothing.
-yaml_value() {
-  awk -v parent="$2" -v key="$3" '
-    /^[^[:space:]#]/ { inside = (index($0, parent ":") == 1); next }
-    inside && index($0, "  " key ":") == 1 { sub("^  " key ":[[:space:]]*", ""); print; exit }
   ' "$1" | yaml_scalar
 }
 
@@ -106,17 +98,15 @@ for dir in "${dirs[@]}"; do
   [ -z "$question_row" ] || grep -qxF -- "$question_row" "$skill" \
     || fail "$skill: capability table needs the '| a structured question UI |' row exactly as in .agents/authoring.md"
 
-  # Skills are Markdown-only: .md files at the root plus agents/openai.yaml. Files come from git (so ignored ones
-  # such as .DS_Store pass); folders from disk, so an empty or ignored-only subfolder still fails.
-  only="a skill folder holds only .md files at its root and agents/openai.yaml (skills are Markdown-only)"
+  # Skills are Markdown-only: .md files at the root, nothing else. Files come from git (so ignored ones such as
+  # .DS_Store pass); folders from disk, so an empty or ignored-only subfolder still fails.
+  only="a skill folder holds only .md files at its root (skills are Markdown-only)"
   while IFS= read -r sub; do
     fail "$sub/: subfolder not allowed; $only"
-  done < <(find "$dir" -mindepth 1 -type d ! -path "$dir/agents")
+  done < <(find "$dir" -mindepth 1 -type d)
   while IFS= read -r file; do
     rel=${file#"$dir"/}
     case "$rel" in
-      agents/openai.yaml) ;;
-      agents/*) fail "$file: file not allowed; $only" ;;
       */*) ;; # its subfolder already failed above
       *.md) ;;
       *) fail "$file: file not allowed; $only" ;;
@@ -132,18 +122,6 @@ for dir in "${dirs[@]}"; do
       fail "$file: reference file names are UPPERCASE (e.g. PLAN.md, STATE-FORMAT.md)"
     fi
   done < <(find "$dir" -name '*.md' ! -path "$skill")
-
-  openai="$dir/agents/openai.yaml"
-  if [ ! -f "$openai" ]; then
-    fail "$dir: missing agents/openai.yaml"
-  else
-    [ -n "$(yaml_value "$openai" interface display_name)" ] || fail "$openai: interface.display_name is empty"
-    [ -n "$(yaml_value "$openai" interface short_description)" ] || fail "$openai: interface.short_description is empty"
-    [ "$(frontmatter_value "$skill" disable-model-invocation)" = "true" ] && claude_user=yes || claude_user=no
-    [ "$(yaml_value "$openai" policy allow_implicit_invocation)" = "false" ] && codex_user=yes || codex_user=no
-    [ "$claude_user" = "$codex_user" ] \
-      || fail "$openai: user-invoked in Claude Code: $claude_user, in Codex: $codex_user (set disable-model-invocation: true and policy.allow_implicit_invocation: false together)"
-  fi
 
   # Exactly one README catalog row, its link text the name with non-breaking hyphens, its invocation matching the frontmatter.
   rows=$(printf '%s\n' "$catalog" | awk -F'\t' -v p="$skill" '$2 == p')
