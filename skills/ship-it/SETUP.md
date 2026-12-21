@@ -22,7 +22,13 @@ Done when every fact key has a value or is deliberately empty.
 
 ## 2. Ask the decisions
 
-Show the detected facts as one compact block, then ask each decision below as its own dialog, in this order, skipping those that do not apply:
+Show the detected facts as exactly this block (`none` for an empty fact), then ask each decision below as its own dialog, in this order, skipping those that do not apply:
+
+```
+Facts: default_branch <v> · branch_convention <v> · commit_style <v>
+Checks: typecheck `<cmd>` · lint `<cmd>` · test `<cmd>`
+PR: <host> · template <path> · tracker: <kind> (<how>)
+```
 
 1. **PR default**: `draft` or `ready`. Recommend the global value, or `draft` if there is none.
 2. **Default tracker writes**: `none`, `comment`, or `comment+status`. Recommend the global value, or `none`. Skip when `tracker.kind` is `none`.
@@ -34,6 +40,6 @@ Show the detected facts as one compact block, then ask each decision below as it
 
 - Write `SHIP_IT_HOME/repos/<key>/config.yml` from the YAML block in [CONFIG-FORMAT.md](CONFIG-FORMAT.md), comments included, every key filled.
 - If the user agreed in question 5, write `SHIP_IT_HOME/config.yml` with the decision keys only.
-- Print one line: where the config is, and how to change it (`/ship-it setup`).
+- Print exactly ``Config saved: `<repo config path>`. Next: change it · `/ship-it setup` ``.
 
 Done when the repo config exists with every key. Then continue with the subcommand the user originally ran; a bare `/ship-it setup` ends here.

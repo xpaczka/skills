@@ -59,4 +59,4 @@ The issue body or task text, verbatim: the only free-form section. Last line: `S
 - R1.1 [quality · blocker] `src/invoices/csv.ts:42`: rows are built twice → build once in `toRows` · accepted → chunk 5
 - 2 pre-existing issues in touched files, see `.verify/issues.json`   # only when verify ran
 
-Finding line: `` - R<round>.<n> [<axis> · <severity>] `<path:line>`: <finding> → <remedy>[ (<verify id>)] · <status> ``. Axis: `quality | spec | verify:<reviewer>`. Severity: `blocker | high | medium | low`. Status: `untriaged` until triage, then `accepted → chunk K | rejected (<reason>) | open (round 2, passed to the PR)`.
+Finding line: `` - R<round>.<n> [<axis> · <severity>] `<path:line>`: <finding> → <remedy>[ (<verify id>)] · <status> ``. Axis: `quality | spec | verify | verify:<reviewer>`. Severity: `blocker | high | medium | low`. Status: `untriaged` until triage, then `accepted → chunk K | rejected (<reason>) | open (round 2, passed to the PR)`.

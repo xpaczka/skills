@@ -4,8 +4,8 @@ Reviewers read the feature's diff the way a colleague would: they know **what** 
 
 ## 1. Prepare
 
-1. Uncommitted changes would escape the review: if `git status --porcelain` plus `lesson_excludes` is not empty, ask the user to commit them or say "review anyway".
-2. If `git log <base_commit>..HEAD` is empty, there is nothing to review; say so and stop.
+1. Uncommitted changes would escape the review: if `git status --porcelain` plus `lesson_excludes` is not empty, ask exactly ``N uncommitted files would escape the review.`` with 'Commit first' / 'Review anyway'; Commit first ends with ``Next: review once committed · `/ship-it review` ``.
+2. If `git log <base_commit>..HEAD` is empty, end with exactly ``Nothing to review: no commits since `<base_commit>`.``
 3. Add 1 to `review_rounds` and open `### Round R` under **Review**.
 4. Pick the reviewer: the repo's own verify skill when `<repo root>/.claude/skills/verify/SKILL.md` or `<repo root>/.agents/skills/verify/SKILL.md` exists (step 2a), else ship-it's two reviewers (step 2b).
 
@@ -14,9 +14,9 @@ Reviewers read the feature's diff the way a colleague would: they know **what** 
 1. Write the spec to `SHIP_IT_HOME/repos/<key>/work/<state file name>.spec.md`: the state's **Ticket**, **Decisions** (with **Out of scope**) and **Amendments**, verbatim under those headings, without your own commentary. Overwrite it every round.
 2. Run verify yourself, not from a subagent: it starts its own subagents, and a subagent cannot. It is usually user-invoked, so read its SKILL.md and follow it, with `$ARGUMENTS` set to `--base <base_commit> --spec <spec file>`, resolving its relative links from that file's folder. Let it finish; it writes `.verify/issues.json`.
 3. Its result becomes findings:
-   - **A deterministic check failed** (verify stopped before its reviewers): one finding, `[verify:check · blocker]`, at the file the output names (else the command in place of `path:line`), naming the failing command and the relevant output. Report it alone; the next round reviews the rest once it is fixed.
+   - **A deterministic check failed** (verify stopped before its reviewers): one finding, `[verify · blocker]`, naming the failing command and the relevant output. Report it alone; the next round reviews the rest once it is fixed.
    - **Every issue with `introduced: true`**: map `must` → `blocker`, `should` → `medium`, `suggest` → `low`, label it `verify:<reviewer>`, and keep the verify id so a fix chunk can read the issue's `problem`, `evidence`, `fix` and `touches`.
-   - **Issues with `introduced: false`** were there before this feature: not findings. Add one line to the round: ``- N pre-existing issues in touched files, see `.verify/issues.json` ``.
+   - **Issues with `introduced: false`** were there before this feature: not findings. Add one line to the round: `- N pre-existing issues in touched files, see .verify/issues.json`.
 
 Continue at step 3.
 

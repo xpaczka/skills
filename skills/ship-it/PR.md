@@ -1,6 +1,6 @@
 # PR phase
 
-Opens a pull request for the feature branch, written in the repo's own conventions. Entry: `/ship-it pr [--draft | --ready]`, 'Open PR' after finishing, or the end of an `auto` feature. Before `phase: done`, warn that the feature is unfinished and ask whether to continue.
+Opens a pull request for the feature branch, written in the repo's own conventions. Entry: `/ship-it pr [--draft | --ready]`, 'Open PR' after finishing, or the end of an `auto` feature. Before `phase: done`, ask exactly ``The feature is unfinished (phase: <phase>). Open the PR anyway?`` with 'Open PR anyway' / 'Not now'; Not now ends with ``Next: resume the feature · `/ship-it` ``.
 
 ## 1. Gather
 
