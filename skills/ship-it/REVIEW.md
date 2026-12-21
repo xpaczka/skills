@@ -14,9 +14,9 @@ Reviewers read the feature's diff the way a colleague would: they know **what** 
 1. Write the spec to `SHIP_IT_HOME/repos/<key>/work/<state file name>.spec.md`: the state's **Ticket**, **Decisions** (with **Out of scope**) and **Amendments**, verbatim under those headings, without your own commentary. Overwrite it every round.
 2. Run verify yourself, not from a subagent: it starts its own subagents, and a subagent cannot. It is usually user-invoked, so read its SKILL.md and follow it, with `$ARGUMENTS` set to `--base <base_commit> --spec <spec file>`, resolving its relative links from that file's folder. Let it finish; it writes `.verify/issues.json`.
 3. Its result becomes findings:
-   - **A deterministic check failed** (verify stopped before its reviewers): one finding, `[verify · blocker]`, naming the failing command and the relevant output. Report it alone; the next round reviews the rest once it is fixed.
+   - **A deterministic check failed** (verify stopped before its reviewers): one finding, `[verify:check · blocker]`, at the file the output names (else the command in place of `path:line`), naming the failing command and the relevant output. Report it alone; the next round reviews the rest once it is fixed.
    - **Every issue with `introduced: true`**: map `must` → `blocker`, `should` → `medium`, `suggest` → `low`, label it `verify:<reviewer>`, and keep the verify id so a fix chunk can read the issue's `problem`, `evidence`, `fix` and `touches`.
-   - **Issues with `introduced: false`** were there before this feature: not findings. Add one line to the round: `- N pre-existing issues in touched files, see .verify/issues.json`.
+   - **Issues with `introduced: false`** were there before this feature: not findings. Add one line to the round: ``- N pre-existing issues in touched files, see `.verify/issues.json` ``.
 
 Continue at step 3.
 
@@ -44,22 +44,22 @@ Continue at step 3.
 
 ## 3. Report
 
-Number every finding `R<round>.<n>`, blockers first, then by severity, labelled with its axis (and verify id, if any):
+Number every finding `R<round>.<n>`, blockers first, then by severity, and write it into the round as STATE-FORMAT's finding line ending `· untriaged`. Show the user the same lines with `untriaged` replaced by your recommendation:
 
 ```
-R1.1 [quality · blocker] path:line: finding → remedy
-R1.2 [verify:spec · medium] path:line: finding → fix (spec-001)
+- R1.1 [quality · blocker] `src/a.ts:42`: <finding> → <remedy> · recommend: accept
+- R1.2 [verify:spec · medium] `src/b.ts:7`: <finding> → <fix> (spec-001) · recommend: reject (<reason>)
 ```
 
-Give a recommendation for each: accept blockers and highs unless one contradicts a **Decision** (say which, and recommend rejecting it, since decisions are settled), and judge medium and low on cost versus value. Write every finding into the round, then:
+Recommend accepting blockers and highs unless one contradicts a **Decision** (name it as the reason, since decisions are settled), and judge medium and low on cost versus value. Then:
 
 - `chunk` or `review` autonomy: ask with the structured question UI: 'Accept recommendations' / 'Accept all' / 'Reject all'; the user's own text picks findings one by one.
 - `auto` autonomy: apply your recommendations without asking. In round 2, accept only blockers; every other finding stays open, marked `open (round 2, passed to the PR)`. A rejected finding records your reason. Never start a round 3.
 
 ## 4. Triage into fix chunks
 
-Done when every finding is marked `accepted → chunk K`, `rejected (<reason>)` or, under `auto` round 2, `open`.
+Done when every finding's `untriaged` is switched to its final status: `accepted → chunk K`, `rejected (<reason>)` or, under `auto` round 2, `open (round 2, passed to the PR)`.
 
 - Group accepted findings into chunks: related findings share one chunk, and every chunk follows the plan phase's chunk rules (fields, green, tests, size). Name the finding numbers, and verify ids if any, in each chunk's goal. Append them to **Chunks** with `kind: review-fix`, `status: pending`.
-- Fix chunks planned → set `phase: implementing`, say "N fix chunks planned.", and continue with [CHUNK.md](CHUNK.md) in the same turn.
-- Nothing accepted → set `phase: finishing`, say "No fixes needed.", and continue with [FINISH.md](FINISH.md) in the same turn.
+- Fix chunks planned → set `phase: implementing`, say exactly `N fix chunks planned.`, and continue with [CHUNK.md](CHUNK.md) in the same turn.
+- Nothing accepted → set `phase: finishing`, say exactly `No fixes needed.`, and continue with [FINISH.md](FINISH.md) in the same turn.

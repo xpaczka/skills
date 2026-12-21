@@ -19,7 +19,11 @@ Opens a pull request for the feature branch, written in the repo's own conventio
 
 ## 3. Preview
 
-Under `auto` autonomy, skip this step. Otherwise show the title, the body, base ← branch, and the mode, and apply the user's edits. Pushing and creating the PR happen only after the user approves this preview.
+Under `auto` autonomy, skip this step. Otherwise show exactly this and ask **Create PR** / **Changes needed**; apply the user's edits and show it again until approved. Push and create the PR only after approval.
+```
+**<title>** · `<base>` ← `<branch>` · <draft | ready>
+<body>
+```
 
 ## 4. Create
 
@@ -28,4 +32,4 @@ Under `auto` autonomy, skip this step. Otherwise show the title, the body, base 
 
 ## 5. Record
 
-Done when the PR exists (or its URL is printed). Store the PR URL as `pr` in the record's frontmatter if the record exists. If `tracker_writes` allows comments, offer to post the PR link (preview first). End with the PR URL.
+Done when the PR exists (or its URL is printed). Store the PR URL as `pr` in the record's frontmatter if the record exists. If `tracker_writes` allows comments, offer to post the PR link (preview first). End with exactly `PR: <url>` (other hosts: the new-PR URL).

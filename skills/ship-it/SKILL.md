@@ -2,7 +2,7 @@
 name: ship-it
 description: Ship a feature in one thread as grill → plan → small chunks, each built by a subagent, that the user commits with one click or ship-it commits at the autonomy the user picks → independent review, with state kept on disk outside the repo.
 disable-model-invocation: true
-argument-hint: "<task text | ISSUE-ID | path.md> [--quick]  ·  next [message] | mode <chunk|review|auto> | status [--all] | review | pr | history | setup | clean [--current | ID]"
+argument-hint: "<task text | ISSUE-ID | path.md> [--quick]  ·  next [message] | mode <chunk|review|auto> | status [--all] | review | pr | setup | clean [--current | ID]"
 ---
 
 # ship-it
@@ -53,7 +53,7 @@ cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; ex=; for kd 
 ```
 
 - `SHIP_IT_HOME` in these files means `ship_it_home` and `<key>` means `repo_key`. The key comes from origin, else from the main checkout's folder, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`. Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
-- If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
+- If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status` and `clean` do not need it).
 
 ## Lessons
 
@@ -72,7 +72,6 @@ Read only the file the row names, then follow it.
 | `/ship-it status [--all]` | [STATUS.md](STATUS.md) |
 | `/ship-it review` | [REVIEW.md](REVIEW.md) (also starts an extra review round on request) |
 | `/ship-it pr [--draft \| --ready]` | [PR.md](PR.md) |
-| `/ship-it history [query]` | [HISTORY.md](HISTORY.md) |
 | `/ship-it setup` | [SETUP.md](SETUP.md) (re-detects facts, re-asks decisions) |
 | `/ship-it clean [--current \| ID]` | [STATUS.md](STATUS.md): a picker without arguments |
 
@@ -94,4 +93,4 @@ On every phase change, set `phase` in the state frontmatter. Phases follow each 
 
 ## End of every turn
 
-The state file is saved, and the turn ends with the stop's question, or a last line naming the next action and its exact command.
+Save the state file. The turn's last line is the stop's question, else the phase file's exact end line, else exactly ``Next: <action> · `<command>`[, or <action> · `<command>`]``.

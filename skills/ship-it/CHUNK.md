@@ -40,7 +40,15 @@ Set the chunk `status: in-progress`. Brief one fresh subagent for it, review-fix
 - `tdd: yes`: test first through the seams approved with the plan: one failing test per behaviour, the minimum code to pass it, repeat; refactor only while green;
 - run the acceptance commands and checks until green; never commit, push, stash or reset, not even from a scratch clone made for testing;
 - on a **structural** deviation (below), stop and report it instead of working around it;
-- report back: what changed and why, deviations, the risky spots as `path:line`, and the check results.
+- report back exactly this, one item per line (`line delta` from `git diff --numstat`):
+```
+changed: `<path>`: <what and why> (per file)
+line delta: `<path>` +<added> -<removed> (per file)
+deviations: none | - <small or structural deviation>
+risky: none | - `<path:line>`: <why>
+checks: `<command>` <pass | fail> (per command)
+left for later chunks: none | - chunk <K>: <work>
+```
 
 ## 2b. Parallel wave
 
@@ -52,7 +60,7 @@ Not yet tested end to end; needs git 2.40 or later (`merge-tree --merge-base`; o
     git merge-tree --write-tree --merge-base "$sha^" HEAD "$sha" >/dev/null; case $? in 0) echo conflict=no ;; 1) echo conflict=yes ;; *) echo conflict=error ;; esac ;; esac )
 ```
 1. Take up to 3 ready chunks, lowest-numbered first, and set each `in-progress`. For each, run `mode=add` and install dependencies in its `worktree` with the lockfile's package manager.
-2. Brief one subagent per chunk at once, as in step 2, with two differences: it works only inside its worktree, and once green it commits the chunk there with its `commit_message`, which overrides step 2's "never commit". That commit never touches the feature branch.
+2. Brief one subagent per chunk at once, as in step 2, with two differences: it works only inside its worktree, and once green it commits the chunk there with its `commit_message`, which overrides step 2's "never commit", and ends its report with `commit: <short sha>`. That commit never touches the feature branch.
 3. Integrate in chunk order, one chunk at a time, after its subagent returns: run `mode=check`.
    - `conflict=yes`, or `dirty=yes` (the subagent did not finish): run `mode=remove`, set the chunk back to `pending`, and it runs again later in a fresh subagent on top of the branch.
    - Otherwise `git cherry-pick --no-commit <sha>` puts the chunk in the working tree. Continue with step 4, then step 5, as for any chunk.
@@ -61,15 +69,21 @@ Not yet tested end to end; needs git 2.40 or later (`merge-tree --merge-base`; o
 ## 3. Deviations
 
 - **Small** (a renamed helper, an extra file, a different internal approach with the same outcome): fine; list it under Deviations in the handoff.
-- **Structural** (a plan assumption is false, a decision is missing, the chunk must split or merge, later chunks change): propose an amendment to the user: what changes, why, and the effect on later chunks. Once the user approves, append it to **Amendments**, update **Chunks** (new chunks get `kind: amendment`), then brief a subagent again.
+- **Structural** (a plan assumption is false, a decision is missing, the chunk must split or merge, later chunks change): show the amendment as its **Amendments** line, `- chunk N: <change> · why: <reason> · effect: <chunks added or changed | none>`, and ask **Approve** / **Changes needed**. Once approved, append that line, update **Chunks** (new chunks get `kind: amendment`), then brief a subagent again.
 
 ## 4. Verify
 
-Re-run the chunk's `acceptance` commands and every configured `check` yourself; a subagent's report is not proof. On a failure, hand the output back to the subagent (or a fresh one briefed with it) and rerun. After three failed attempts at the same failure, stop and hand off as **blocked**, explaining what fails and what was tried, whatever the autonomy.
+Re-run the chunk's `acceptance` commands and every configured `check` yourself; a subagent's report is not proof. On a failure, hand the output back to the subagent (or a fresh one briefed with it) and rerun. After three failed attempts at the same failure, stop whatever the autonomy and reply in this shape:
+```
+### Chunk N/M: <title> (blocked)
+**Fails**: `<command>`: <the failing output, one line>
+**Tried**: <attempt 1>; <attempt 2>; <attempt 3>
+**Question**: <the decision you need, options with the recommended one first>
+```
 
 ## 5. Hand off
 
-Under `review` or `auto` autonomy, a green chunk is not handed off: set `status: handed-off`, run step 1, print one line, `Chunk N/M committed <sha> <subject>` plus its deviations if any, and continue with the next chunk in the same turn. Under `chunk`:
+Under `review` or `auto` autonomy, a green chunk is not handed off: set `status: handed-off`, run step 1, print exactly ``Chunk N/M committed <sha> <subject>[ · deviations: <d1>; <d2>]``, and continue with the next chunk in the same turn. Under `chunk`:
 
 1. Set `status: handed-off`, save the state file.
 2. Reply in this shape, and nothing longer:
@@ -89,7 +103,7 @@ N+1. <title> · N+2. <title> · …
 
 3. Ask with the structured question UI, so the user clicks instead of typing. Edits they make in their editor while it is open get committed too:
    - **Commit & continue**: run step 1, then the next chunk, in the same turn.
-   - **Commit & pause**: run step 1, then end with "`/ship-it next` to continue."
+   - **Commit & pause**: run step 1, then end with ``Next: continue · `/ship-it next` ``.
    - **Changes needed**: the user's text says what. Brief a subagent with it, then verify and hand off again.
    - **Commit & go auto**: set `autonomy: auto` (or `review` if the user's text names it), then as Commit & continue.
 
