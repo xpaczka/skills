@@ -14,8 +14,11 @@ You merge the parent branch into the current branch end to end: sync both with t
 - **History only grows.** The result is one standard two-parent merge commit, made at the gate, and a plain `git push`. Rebase, stash, reset and force-push are outside this skill; the user aborts the merge, or asks you to run `git merge --abort`.
 - **One gate.** Commit and push happen only after the user answers yes to the report. Before the gate, ask only these: to confirm a detected parent, how to proceed when a branch has diverged from its remote, how to resolve a conflict whose intents contradict or stay unclear, and once whether to run an install ([VERIFY.md](VERIFY.md#2-install)).
 - **Every intent survives.** A resolution keeps what each side meant (a fix, a feature, a refactor), and carries a one-line rationale into the report and the commit body.
+- **Lessons stay out of the merge.** Lesson files go where `lessons` puts them, outside the repo unless the user asked for them in it. Never stage an in-repo lesson file into the merge commit.
 
 ## Run
+
+Before step 1, call the Skill tool with "lessons", passing `read merge-parent-branch`. When the run ends (pushed, already up to date, or stopped for the user to act), call it with `log merge-parent-branch`. When the Skill tool cannot find `lessons`, skip both calls silently.
 
 1. **Resume.** If `git rev-parse -q --verify MERGE_HEAD` succeeds, a merge is in progress: `<ref>` is the ref named on the first line of `$(git rev-parse --git-path MERGE_MSG)`. Go to step 8.
 2. **Clean tree.** `git status --porcelain --untracked-files=no` must be empty. Otherwise list those files, ask the user to commit or discard them, and stop. Untracked files stay as they are; git itself refuses a merge that would overwrite one. A detached HEAD also stops here: name it and ask for a branch.

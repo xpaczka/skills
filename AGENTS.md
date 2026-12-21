@@ -30,6 +30,10 @@ scripts/check.sh            # lint skills and tracked files (rules listed in its
 
 `scripts/check.sh` passing is the bar for every change.
 
+## Lessons from runs
+
+Skill runs keep friction and memory in `~/.agents/lessons/` (or `$LESSONS_HOME`), through the [lessons](skills/lessons/SKILL.md) skill; defects in these skills land in `~/.agents/lessons/skills/<skill>/`. Before changing a skill, read its bucket for open defects, fix the ones your change touches, and delete each fixed entry in the same change (git history keeps the record).
+
 ## Prose
 
 Write without em-dashes in every tracked file. Where a sentence reaches for one, rewrite it with a comma, colon, period, parentheses or a conjunction, whichever the sentence wants, never a blind character substitution. Text a skill writes at runtime (state files, PR bodies) is outside this rule.

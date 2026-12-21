@@ -13,7 +13,7 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 
 ## Hard rules
 
-- **Report only.** Read project files; leave every one of them as it is. Fixes go in the report as one-line suggestions. The only writes are the build's own output and a dependency install the user approved.
+- **Report only.** Read project files; leave every one of them as it is. Fixes go in the report as one-line suggestions. The only writes are the build's own output, a dependency install the user approved, and lesson files, which go where `lessons` puts them (outside the repo unless the user asked for them in it) and are no edit to the audited project.
 - **Read-only GETs.** Every request to the audited site is a GET. Before the first request, show the user the request list ([PROBE.md](PROBE.md#runs)). No POSTs, form submissions or logins.
 - **Raw HTML.** Judge the HTML the server sends, the way crawlers and link-preview scrapers see it. A tag that only appears after client-side JavaScript runs is absent.
 - **Evidence and a fix.** Every finding cites a `file:line` or a URL, and gives a one-line fix.
@@ -27,7 +27,7 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 
 ## Run
 
-1. **Arguments.** `[url]` is an argument starting with `http://` or `https://`, or a bare host such as `example.com`. `[path]` is the app folder, default the current directory.
+1. **Arguments.** `[url]` is an argument starting with `http://` or `https://`, or a bare host such as `example.com`. `[path]` is the app folder, default the current directory. Then, from `[path]`, call the Skill tool with "lessons", passing `read web-ready-audit` (here and in step 10, skip the call silently when the Skill tool cannot find `lessons`).
 2. **Discover** ([DISCOVER.md](DISCOVER.md)): the app (ask when a monorepo holds several), the four questions, the declared and installed runtime, the tools, and the target URL by precedence.
 3. **Source.** In the app, find the files behind the head, robots.txt and the sitemap (static files or generators), and the deploy config. Grep for `noindex`, `canonical`, `robots`, `sitemap`, `<title`, `lang=`, `og:`, `twitter:`, `icon`, `manifest` and `ld+json`. Keep each hit's `file:line` for the findings. Also collect the URLs later runs will request: the project's other hosts ([CHECKS-CRAWL.md](CHECKS-CRAWL.md#preview-and-staging-hosts)) and, when a redirect map shows, up to 10 old URLs ([CHECKS-OPS.md](CHECKS-OPS.md#migration-redirects)).
 4. **Build** the app, then typecheck and lint when it has them ([DISCOVER.md](DISCOVER.md#build)). With dependencies missing, ask once before a frozen install.
@@ -36,7 +36,7 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 7. **Homepage.** Do the homepage run on the target ([PROBE.md](PROBE.md)).
 8. **Pages.** Take candidates from `sites[].sitemap.urls`, else the homepage's `html.internalLinks`, plus the routes in the source. Under 15 candidates, check them all; otherwise check one page per route template (same path shape, one varying segment), at most 25. Do the pages-only run on them, together with the step-3 URLs and the imprint page. Then stop a local server.
 9. **Judge.** Apply every rule in the checks file of each category below; a local run also follows [DISCOVER.md](DISCOVER.md#judging-local-output). Done when every rule has a verdict: a finding, a pass, "not verifiable" or "not verified locally", with the reason.
-10. **Report** in the shape of [REPORT-FORMAT.md](REPORT-FORMAT.md).
+10. **Report** in the shape of [REPORT-FORMAT.md](REPORT-FORMAT.md). Then, from `[path]`, call the Skill tool with "lessons", passing `log web-ready-audit`.
 
 ## Check categories
 

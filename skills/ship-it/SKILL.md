@@ -12,7 +12,7 @@ You drive one feature through fixed phases in one thread, stopping for the user 
 ## Hard rules
 
 - **Commits happen only on the user's word.** The user commits, answers 'Commit & …' at a chunk handoff, runs `/ship-it next`, or chose `review` or `auto` autonomy, which lets you commit each green chunk; those are the only times you run `git add` and `git commit`. Never run `amend`, `rebase`, `reset`, `push`, `stash`/`stash pop`, `checkout` of files, or a commit with `--no-verify`. `git switch -c` or `git worktree add -b` for a new feature branch is allowed, and so are the parallel wave's own commands: `git worktree add --detach` and `git worktree remove` under `SHIP_IT_HOME/repos/<key>/worktrees/`, `git merge-tree`, `git cherry-pick --no-commit`, and a wave subagent's commit inside its own detached worktree there, which never touches the feature branch. The only push is the one `/ship-it pr` makes.
-- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`.
+- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`. Lesson files are the exception: they go where `lessons` puts them, outside the repo unless the user asked for them in it.
 - **Tracker writes only when the state's `tracker_writes` allows them**, and preview each one before sending.
 - **Stop where the autonomy level says** (below), and always at the stops every level shares.
 - **Settled stays settled.** Decisions and the approved plan in the state file are not reopened unless the user asks; a plan that breaks goes through an amendment (see chunk phase).
@@ -53,6 +53,10 @@ echo "records=$dir/records"
 - Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
 
 If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
+
+## Lessons
+
+Right after Locate state, call the Skill tool with "lessons", passing `read ship-it`. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool cannot find `lessons`, skip these calls silently; they never block ship-it.
 
 ## Subcommands
 
@@ -103,6 +107,7 @@ Each phase that uses one of these skills carries a short fallback for when it is
 - `tdd`, `pr`: `npx skills add mattpocock/skills -s tdd -s pr -g`
 - `thermo-nuclear-code-quality-review`: `npx skills add https://github.com/cursor/plugins/tree/main/cursor-team-kit/skills/thermo-nuclear-code-quality-review -g`
 - `verify` (optional): a repo's own review skill in `.claude/skills/verify/` or `.agents/skills/verify/`; without it, the review phase runs its two reviewers.
+- `lessons`: bundled with this repo, no install.
 - `create-pr` (optional, no public install): a PR skill installed as a Claude Code plugin; without it, `/ship-it pr` writes and opens the PR itself.
 
 ## End of every turn

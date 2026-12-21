@@ -25,7 +25,11 @@ Only when the state's `tracker_writes` allows it:
 - `comment` or `comment+status`: draft a short comment (what shipped, the commits, the PR link if there is one), show it, and post it once the user approves.
 - `comment+status`: also propose the target status, and change it once the user approves.
 
-## 4. Close
+## 4. Log lessons
+
+Call the Skill tool with "lessons", passing `log ship-it`, for the whole feature: friction from every phase that is not logged yet, and the project facts worth keeping. Feature history stays in the record. When the Skill tool cannot find `lessons`, skip this step.
+
+## 5. Close
 
 Set `phase: done`. Keep the state file; `/ship-it clean` deletes it. Then, by autonomy:
 

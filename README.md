@@ -6,7 +6,7 @@ Agent-agnostic [Agent Skills](https://agentskills.io) (`SKILL.md` format) for a 
 
 | Skill | Invocation | Description |
 | --- | --- | --- |
-| [lessons](skills/lessons/SKILL.md) | Model | Friction (what slowed a run, its cost and fix) and memory (project facts learned the hard way), read when a skill starts and logged before it finishes, so the next run avoids the same mistake. Kept in `~/.agents/lessons/`, or in the repo when you ask. Ask it to "remember this" or run `lessons review`. |
+| [lessons](skills/lessons/SKILL.md) | Model | Friction (what slowed a run, its cost and fix) and memory (project facts learned the hard way), read when a skill starts and logged before it finishes, so the next run avoids the same mistake. Kept in `~/.agents/lessons/`, or in the repo when you ask. Called by ship-it, merge-parent-branch and web-ready-audit; ask it to "remember this" or run `lessons review`. |
 | [merge&#8209;parent&#8209;branch](skills/merge-parent-branch/SKILL.md) | User | Merge the parent branch into the current one: sync both with the remote, resolve conflicts so neither side's fix or feature is lost, then commit and push after one approval. |
 | [ship&#8209;it](skills/ship-it/SKILL.md) | User | Grill → plan → small chunks, each built by a subagent, that you commit with one click or ship-it commits at the autonomy you pick (`chunk`, `review`, `auto`) → independent review, through the repo's own `verify` skill when it has one. Worktrees and parallel chunks for independent work. State and history live in `~/.agents/ship-it/`, never in the repo. |
 | [web&#8209;ready&#8209;audit](skills/web-ready-audit/SKILL.md) | User | Audit a website or web app before launch, on any stack: what is missing or misconfigured, as Blocker, Should fix and Nice to have findings. Report only, never edits. |
@@ -44,16 +44,21 @@ Every skill is then namespaced (`/skills:ship-it`; the bare `/ship-it` still wor
 
 The plugin carries no version, so each new commit counts as an update. Pull it with `claude plugin update skills@xpaczka` (or `/plugin marketplace update xpaczka` in a session). Third-party marketplaces do not auto-update unless you turn it on in `/plugin` → Marketplaces.
 
-### Claude Code permissions for `ship-it`
+### Claude Code permissions
 
-`ship-it` keeps its state outside the repo, in `~/.agents/ship-it/`. To stop Claude Code from asking on every call, allow exactly that folder in `~/.claude/settings.json` (use your absolute home path where shown):
+`ship-it` keeps its state in `~/.agents/ship-it/` and `lessons` keeps friction and memory in `~/.agents/lessons/`, both outside the repo so nothing lands in your commits. To stop Claude Code from asking on every call, allow exactly those folders in `~/.claude/settings.json` (use your absolute home path where shown):
 
 ```json
 "permissions": {
-  "additionalDirectories": ["/Users/<you>/.agents/ship-it"],
+  "additionalDirectories": [
+    "/Users/<you>/.agents/ship-it",
+    "/Users/<you>/.agents/lessons"
+  ],
   "allow": [
     "Read(~/.agents/ship-it/**)",
-    "Edit(~/.agents/ship-it/**)"
+    "Edit(~/.agents/ship-it/**)",
+    "Read(~/.agents/lessons/**)",
+    "Edit(~/.agents/lessons/**)"
   ]
 }
 ```
