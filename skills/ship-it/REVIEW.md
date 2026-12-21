@@ -4,7 +4,7 @@ Reviewers read the feature's diff the way a colleague would: they know **what** 
 
 ## 1. Prepare
 
-1. Uncommitted changes would escape the review: if `git status --porcelain` (plus the lesson excludes when they apply) is not empty, ask the user to commit them or say "review anyway".
+1. Uncommitted changes would escape the review: if `git status --porcelain` plus `lesson_excludes` is not empty, ask the user to commit them or say "review anyway".
 2. If `git log <base_commit>..HEAD` is empty, there is nothing to review; say so and stop.
 3. Add 1 to `review_rounds` and open `### Round R` under **Review**.
 4. Pick the reviewer: the repo's own verify skill when `<repo root>/.claude/skills/verify/SKILL.md` or `<repo root>/.agents/skills/verify/SKILL.md` exists (step 2a), else ship-it's two reviewers (step 2b).
@@ -22,9 +22,14 @@ Continue at step 3.
 
 ## 2b. ship-it's two reviewers
 
-1. **Effort** (only when the harness lets you set a subagent's reasoning effort). Ladder: `low < medium < high < xhigh < max`.
-   - Configured effort: the first value found in the harness settings, most specific file first. For Claude Code: `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json`; in each, `modelSettings.<current model>.effortLevel`, then `effortLevel`.
-   - Reviewer effort = configured + `config.review_effort_bump` levels, capped at `max`. Nothing configured → `xhigh`.
+1. **Effort** (only when the harness lets you set a subagent's reasoning effort): give reviewers this block's `reviewer_effort`. It takes the first `modelSettings.<model>.effortLevel`, then `effortLevel`, in Claude Code's settings files, most specific first, and adds `bump` levels on `low < medium < high < xhigh < max`, capped at `max`; nothing configured gives `xhigh`. Without jq it reads only a top-level `effortLevel` on a 2-space-indented line.
+   ```sh
+   ( model="<current model id>"; bump=<config review_effort_bump>; root=$(git rev-parse --show-toplevel 2>/dev/null); c=
+     for f in "$root/.claude/settings.local.json" "$root/.claude/settings.json" "$HOME/.claude/settings.json"; do [ -f "$f" ] || continue
+       if command -v jq >/dev/null 2>&1; then c=$(jq -r --arg m "$model" '.modelSettings[$m].effortLevel // .effortLevel // empty' "$f" 2>/dev/null)
+       else c=$(sed -n 's/^  "effortLevel": *"\([a-z]*\)".*/\1/p' "$f" | head -1); fi; [ -n "$c" ] && break; done; echo "configured=${c:-none}"
+     echo "${c:-none} ${bump:-0}" | awk '{split("low medium high xhigh max",L," "); for(i=1;i<=5;i++) if(L[i]==$1) n=i; t=n?n+$2:4; t=t>5?5:t<1?1:t; print "reviewer_effort=" L[t]}' )
+   ```
 2. Run both in parallel subagents when the harness has them; otherwise one after the other, each starting from only its brief. Build the briefs from the state sections verbatim, without your own commentary. Both share:
 
 > Review the changes in `git diff <base_commit>...HEAD` (commits: `git log --oneline <base_commit>..HEAD`). Read whatever code you need; do not edit any file. Report at most 10 findings, highest conviction first, each exactly as:

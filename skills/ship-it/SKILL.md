@@ -11,8 +11,8 @@ You drive one feature through fixed phases in one thread, stopping for the user 
 
 ## Hard rules
 
-- **Commits happen only on the user's word.** The user commits, answers 'Commit & …' at a chunk handoff, runs `/ship-it next`, or chose `review` or `auto` autonomy, which lets you commit each green chunk; those are the only times you run `git add` and `git commit`. Never run `amend`, `rebase`, `reset`, `push`, `stash`/`stash pop`, `checkout` of files, or a commit with `--no-verify`. `git switch -c` or `git worktree add -b` for a new feature branch is allowed, and so are the parallel wave's own commands: `git worktree add --detach` and `git worktree remove` under `SHIP_IT_HOME/repos/<key>/worktrees/`, `git merge-tree`, `git cherry-pick --no-commit`, and a wave subagent's commit inside its own detached worktree there, which never touches the feature branch. The only push is the one `/ship-it pr` makes.
-- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`. Lesson files go where `lessons` puts them, and in-repo ones stay the user's to commit: while `repo_friction` or `repo_memory` (from lessons' Locate) holds lesson files the user has not committed, end every `git add -A` and `git status --porcelain` with the **lesson excludes**, `-- ':(top)' ':(top,exclude)<friction dir>' ':(top,exclude)<memory dir>'`, each dir relative to the repo root.
+- **Commits happen only on the user's word.** The user commits, answers 'Commit & …' at a chunk handoff, runs `/ship-it next`, or chose `review` or `auto` autonomy (you commit each green chunk); only then run `git add` and `git commit`. Never run `amend`, `rebase`, `reset`, `push`, `stash`/`stash pop`, `checkout` of files, or a commit with `--no-verify`. Allowed: `git switch -c` or `git worktree add -b` for a new feature branch; the parallel wave's `git worktree add --detach` and `git worktree remove` under `SHIP_IT_HOME/repos/<key>/worktrees/`, `git merge-tree`, `git cherry-pick --no-commit`, and a wave subagent's commit in its own detached worktree there (never the feature branch). The only push is the one `/ship-it pr` makes.
+- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`. Lesson files go where `lessons` puts them, and in-repo ones stay the user's to commit: append Locate's `lesson_excludes` to every `git add -A` and `git status --porcelain`.
 - **Tracker writes only when the state's `tracker_writes` allows them**, and preview each one before sending.
 - **Stop where the autonomy level says** (below), and always at the stops every level shares.
 - **Settled stays settled.** Decisions and the approved plan in the state file are not reopened unless the user asks; a plan that breaks goes through an amendment (see chunk phase).
@@ -31,7 +31,7 @@ Every level stops for: grilling questions, plan approval, a structural amendment
 
 ## Locate state
 
-Once per invocation, run this block from inside the repo, in one shell call. It prints `key=value` lines: `ship_it_home`, `repo_root`, `repo_key`, `branch`, the global config, repo config and state file paths with `exists`/`missing`, the state's `phase`, and the records folder. Use those values; do not re-derive them.
+Once per invocation, run this block from inside the repo, in one shell call. It prints `key=value` lines: `ship_it_home`, `repo_root`, `repo_key`, `branch`, the global config, repo config and state file paths with `exists`/`missing`, the state's `phase`, the records folder, and `lesson_excludes`: a pathspec tail keeping uncommitted in-repo lesson files (lessons' `friction_dir`, `memory_dir`) out of git, empty when there are none. Use those values; do not re-derive them.
 
 ```sh
 (
@@ -44,13 +44,15 @@ branch=$(git branch --show-current); dir="$home/repos/$key"; state="$dir/work/$(
 echo "ship_it_home=$home"; echo "repo_root=$root"; echo "repo_key=$key"; echo "branch=${branch:-(detached HEAD)}"
 for kv in "global_config=$home/config.yml" "repo_config=$dir/config.yml" "state_file=$state"; do
   [ -f "${kv#*=}" ] && echo "$kv (exists)" || echo "$kv (missing)"; done
-[ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"
-echo "records=$dir/records"
+[ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"; echo "records=$dir/records"
+cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; ex=; for kd in friction_dir=docs/friction-log memory_dir=docs/memory; do
+  d=$(sed -n "s/^${kd%%=*}:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" 2>/dev/null | head -1); d=${d:-${kd#*=}}; d=${d%/}
+  [ -n "$(git status --porcelain -- ":(top)$d")" ] && ex="$ex ':(top,exclude)$d'"; done
+[ -n "$ex" ] && ex="-- ':(top)'$ex"; echo "lesson_excludes=$ex"
 )
 ```
 
-- `SHIP_IT_HOME` in these files means `ship_it_home` and `<key>` means `repo_key`. The key comes from origin, else from the main checkout's folder, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`.
-- Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
+- `SHIP_IT_HOME` in these files means `ship_it_home` and `<key>` means `repo_key`. The key comes from origin, else from the main checkout's folder, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`. Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
 
 If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
 
@@ -84,9 +86,7 @@ Read only the file the row names, then follow it.
 | `finishing` | [FINISH.md](FINISH.md) |
 | `done` | Report done; offer `/ship-it pr` and `/ship-it clean --current`. |
 
-## Phase transitions
-
-On every phase change, set `phase` in the state frontmatter.
+On every phase change, set `phase` in the state frontmatter. Phases follow each other in the same thread; never suggest clearing the context between them.
 
 ## Harness capabilities
 
@@ -97,8 +97,6 @@ On every phase change, set `phase` in the state frontmatter.
 | a worktree tool | enter a new feature's worktree with it | ask the user to open a session in the worktree |
 | per-subagent reasoning effort | set it as the review phase says | skip it |
 | a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |
-
-Phases follow each other in the same thread; never suggest clearing the context between them.
 
 ## Dependencies
 

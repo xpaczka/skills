@@ -4,25 +4,31 @@ Settles the handed-off chunk, has a subagent implement the next one, and hands i
 
 ## 1. Settle the previous chunk
 
-If a chunk has `status: handed-off`:
+If a chunk has `status: handed-off`, run this (`prev` = the last committed chunk's `commit`, else `base_commit`; `excl` = Locate's `lesson_excludes`):
+```sh
+( prev=<sha>; excl="<lesson_excludes>"; [ -n "$(eval "git status --porcelain $excl")" ] && echo tree=dirty || echo tree=clean
+  echo "head=$(git rev-parse --short HEAD)"; [ "$(git rev-parse HEAD)" = "$(git rev-parse "$prev^{commit}")" ] && echo head_moved=no || echo head_moved=yes )
+```
+1. **`tree=dirty`**: the user's `/ship-it next`, 'Commit & …' answer, or `review`/`auto` autonomy is their word to commit. Commit the whole working tree but in-repo lesson files, their own edits since the handoff included: `git add -A` followed by `lesson_excludes`, then `git commit` with the message from the arguments, else the chunk's `commit_message`. If a hook fails, show its output and stop; never retry with `--no-verify`.
+2. **`tree=clean`, `head_moved=yes`**: the user committed.
+3. **`tree=clean`, `head_moved=no`**: the chunk's changes are gone. Ask: redo it, skip it, or amend the plan.
 
-1. **Uncommitted changes** (`git status --porcelain`, plus the lesson excludes when they apply, is not empty): the user's `/ship-it next`, 'Commit & …' answer, or `review`/`auto` autonomy is their word to commit. Commit the whole working tree but in-repo lesson files, their own edits since the handoff included: `git add -A`, or with the lesson excludes `git add -A -- ':(top)' ':(top,exclude)docs/friction-log' ':(top,exclude)docs/memory'` (lessons' `repo_friction` and `repo_memory`, repo-relative), then `git commit` with the message from the arguments, else the chunk's `commit_message`. If a hook fails, show its output and stop; never retry with `--no-verify`.
-2. **Clean tree, HEAD moved**: the user committed.
-3. **Clean tree, HEAD unchanged**: the chunk's changes are gone. Ask: redo it, skip it, or amend the plan.
+After 1 or 2, set the chunk's `commit` to HEAD's short SHA (`head`, or the new commit's after 1) and `status: committed`, and save the state file. For a review-fix chunk with verify ids, set each of those issues' `status: fixed` in `.verify/issues.json` (the verify skill's own output, not ship-it's). If it came from a parallel wave, remove its worktree (2b, step 4).
 
-After 1 or 2, set the chunk's `commit` to HEAD's short SHA and `status: committed`, and save the state file. For a review-fix chunk with verify ids, set each of those issues' `status: fixed` in `.verify/issues.json` (the verify skill's own output, not ship-it's). If it came from a parallel wave, remove its worktree (2b, step 4).
-
-Then pick what runs next:
-
-- a chunk from a parallel wave is waiting (`in-progress`, its worktree from step 2b exists) → integrate it (2b, step 3);
-- a chunk is `in-progress` with no worktree (a session ended mid-chunk) → resume it at step 4;
-- otherwise the **ready** chunks are the `pending` ones whose `depends_on` chunks are all committed. Two or more ready, and the harness has subagents → run a wave (2b). Otherwise take the lowest-numbered ready chunk to step 2.
-
-If no chunk is `pending` or `in-progress`:
-
-- `review_rounds` is 0 → set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md) in the same turn.
-- otherwise (these were review fixes), under `auto` → after round 1, set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md) for round 2; after round 2, set `phase: finishing` and continue with [FINISH.md](FINISH.md).
-- otherwise, under `chunk` or `review` → ask "Finish" / "Another review round". Finish: set `phase: finishing` and continue with [FINISH.md](FINISH.md). Another round: set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md).
+Then pick what runs next from this block (`state` = `state_file`, `wt` = `<ship_it_home>/repos/<repo_key>/worktrees`); `ready` lists the `pending` chunks whose `depends_on` are all committed:
+```sh
+( state="<state_file>"; wt="<worktrees dir>"; awk -v p="$wt/$(basename "$state" .md)-chunk-" '/^## /{c=($0=="## Chunks"); next}; !c{next}
+  /^### [0-9]/{n++; id[n]=$2+0}; n && /^- status:/{st[n]=$3}; n && /^- depends_on:/{d=$0; sub(/#.*/,"",d); sub(/^- depends_on:/,"",d); gsub(/[^0-9,]/,"",d); dep[n]=d}
+  END{for(i=1;i<=n;i++) s[id[i]]=st[i]; for(i=1;i<=n;i++){f=p id[i] "/.git"; w=((getline x < f)>0)?"exists":"missing"; close(f); ok=(st[i]=="pending")
+    print "chunk=" id[i] " status=" st[i] " depends_on=" dep[i] " worktree=" w; k=split(dep[i],a,","); for(j=1;j<=k;j++) if(s[a[j]+0]!="committed") ok=0
+    if(ok) r=r (r==""?"":",") id[i]}; print "ready=" r}' "$state" )
+```
+- `status=in-progress`: `worktree=exists` means a parallel wave's chunk is waiting → integrate it (2b, step 3); `worktree=missing` means a session ended mid-chunk → resume it at step 4;
+- otherwise, when `ready` is not empty: two or more, and the harness has subagents → run a wave (2b); else take its first chunk to step 2;
+- no chunk is `pending` or `in-progress`:
+  - `review_rounds` is 0 → set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md) in the same turn.
+  - otherwise (these were review fixes), under `auto` → after round 1, set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md) for round 2; after round 2, set `phase: finishing` and continue with [FINISH.md](FINISH.md).
+  - otherwise, under `chunk` or `review` → ask "Finish" / "Another review round". Finish: set `phase: finishing` and continue with [FINISH.md](FINISH.md). Another round: set `phase: reviewing` and continue with [REVIEW.md](REVIEW.md).
 
 ## 2. Implement in a subagent
 
@@ -36,18 +42,21 @@ Set the chunk `status: in-progress`. Brief one fresh subagent for it, review-fix
 - on a **structural** deviation (below), stop and report it instead of working around it;
 - report back: what changed and why, deviations, the risky spots as `path:line`, and the check results.
 
-Without subagents, do the same inline, starting from only that brief.
-
 ## 2b. Parallel wave
 
-Not yet tested end to end; needs git 2.40 or later (`merge-tree --merge-base`).
-
-1. Take up to 3 ready chunks, lowest-numbered first, and set each `in-progress`. For each, run `git worktree add --detach SHIP_IT_HOME/repos/<key>/worktrees/<state file name>-chunk-<N> HEAD` and install dependencies there with the lockfile's package manager.
+Not yet tested end to end; needs git 2.40 or later (`merge-tree --merge-base`; older git prints `conflict=error`: stop and say so). Each step runs this block with its `mode` and the chunk's number `n`:
+```sh
+( mode=add; n=<N>; wt="<worktrees dir>/<state file basename without .md>-chunk-$n"   # mode: add | check | remove
+  case $mode in add) git worktree add -q --detach "$wt" HEAD && echo "worktree=$wt" ;; remove) git worktree remove --force "$wt" && echo "removed=$wt" ;;
+  check) sha=$(git -C "$wt" rev-parse HEAD) || exit 1; echo "sha=$sha"; [ -n "$(git -C "$wt" status --porcelain)" ] && echo dirty=yes || echo dirty=no
+    git merge-tree --write-tree --merge-base "$sha^" HEAD "$sha" >/dev/null; case $? in 0) echo conflict=no ;; 1) echo conflict=yes ;; *) echo conflict=error ;; esac ;; esac )
+```
+1. Take up to 3 ready chunks, lowest-numbered first, and set each `in-progress`. For each, run `mode=add` and install dependencies in its `worktree` with the lockfile's package manager.
 2. Brief one subagent per chunk at once, as in step 2, with two differences: it works only inside its worktree, and once green it commits the chunk there with its `commit_message`, which overrides step 2's "never commit". That commit never touches the feature branch.
-3. Integrate in chunk order, one chunk at a time, after its subagent returns. Take `<sha>` = the worktree's HEAD; uncommitted changes there mean the subagent did not finish, so treat it as a conflict.
-   - Check for a conflict first: `git merge-tree --write-tree --merge-base <sha>^ HEAD <sha>` exits 1 on one. On a conflict, remove the worktree, set the chunk back to `pending`, and it runs again later in a fresh subagent on top of the branch.
+3. Integrate in chunk order, one chunk at a time, after its subagent returns: run `mode=check`.
+   - `conflict=yes`, or `dirty=yes` (the subagent did not finish): run `mode=remove`, set the chunk back to `pending`, and it runs again later in a fresh subagent on top of the branch.
    - Otherwise `git cherry-pick --no-commit <sha>` puts the chunk in the working tree. Continue with step 4, then step 5, as for any chunk.
-4. Once the chunk is committed, run `git worktree remove --force <path>` (the folder holds only ship-it's integrated copy and installed dependencies).
+4. Once the chunk is committed, run `mode=remove` (`--force`: the folder holds only ship-it's integrated copy and installed dependencies).
 
 ## 3. Deviations
 
