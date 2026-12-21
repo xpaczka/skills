@@ -53,12 +53,11 @@ cfg="${LESSONS_HOME:-$HOME/.agents/lessons}/repos/$key/config.yml"; ex=; for kd 
 ```
 
 - `SHIP_IT_HOME` in these files means `ship_it_home` and `<key>` means `repo_key`. The key comes from origin, else from the main checkout's folder, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`. Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
-
-If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
+- If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
 
 ## Lessons
 
-Before following a phase file (GRILL, PLAN, CHUNK, REVIEW or FINISH), once per invocation, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install), passing `read ship-it`; `status`, `clean`, `history` and `setup` read no lessons. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool lists neither name, skip these calls silently; they never block ship-it.
+The plan phase reads lessons once into the Plan's **Lessons**, which every chunk brief carries ([PLAN.md](PLAN.md)). When the user corrects you, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install) passing `log ship-it`, and append that lesson to **Lessons** so later chunks get it; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool lists neither name, skip these calls silently; they never block ship-it.
 
 ## Subcommands
 
@@ -67,7 +66,7 @@ Read only the file the row names, then follow it.
 | Invocation | Read |
 |---|---|
 | `/ship-it <task text \| ISSUE-ID \| path.md> [--quick]` | [GRILL.md](GRILL.md). If an unfinished state file exists for this branch, ask: resume it, or start the new feature on a new branch. |
-| `/ship-it` (no arguments) | Resume: the file for the state's `phase` (table below). No state file → say so and show the start command. |
+| `/ship-it` (no arguments) | Resume by the state's `phase`: `grilling` [GRILL.md](GRILL.md), `planning` [PLAN.md](PLAN.md), `implementing` [CHUNK.md](CHUNK.md), `reviewing` [REVIEW.md](REVIEW.md), `finishing` [FINISH.md](FINISH.md), `done`: report done and offer `/ship-it pr` and `/ship-it clean --current`. No state file → say so and show the start command. |
 | `/ship-it next [message]` | [CHUNK.md](CHUNK.md): commits the handed-off chunk, then implements the next |
 | `/ship-it mode <chunk \| review \| auto>` | Set the state's `autonomy`, say so, then resume as `/ship-it` does |
 | `/ship-it status [--all]` | [STATUS.md](STATUS.md) |
@@ -77,22 +76,12 @@ Read only the file the row names, then follow it.
 | `/ship-it setup` | [SETUP.md](SETUP.md) (re-detects facts, re-asks decisions) |
 | `/ship-it clean [--current \| ID]` | [STATUS.md](STATUS.md): a picker without arguments |
 
-| State `phase` | Read |
-|---|---|
-| `grilling` | [GRILL.md](GRILL.md) |
-| `planning` | [PLAN.md](PLAN.md) |
-| `implementing` | [CHUNK.md](CHUNK.md) |
-| `reviewing` | [REVIEW.md](REVIEW.md) |
-| `finishing` | [FINISH.md](FINISH.md) |
-| `done` | Report done; offer `/ship-it pr` and `/ship-it clean --current`. |
-
 On every phase change, set `phase` in the state frontmatter. Phases follow each other in the same thread; never suggest clearing the context between them.
 
 ## Harness capabilities
 
 | If the harness has… | do | else |
 |---|---|---|
-| a plan mode | enter it for planning; approve through its UI | write the plan to the state file; approve in chat |
 | subagents | implement every chunk in a fresh subagent, independent chunks in parallel waves; run reviewers in subagents | run them inline, each starting from only its brief |
 | a worktree tool | enter a new feature's worktree with it | ask the user to open a session in the worktree |
 | per-subagent reasoning effort | set it as the review phase says | skip it |

@@ -34,7 +34,7 @@ Then pick what runs next from this block (`state` = `state_file`, `wt` = `<ship_
 
 Set the chunk `status: in-progress`. Brief one fresh subagent for it, review-fix chunks included. The brief is the subagent's whole context, so it carries:
 
-- the chunk entry, the **Decisions** it touches, the **Plan**'s approach and checks, and any **Amendments**;
+- the chunk entry, the **Decisions** it touches, the **Plan**'s approach and checks, its **Lessons** as "apply these", and any **Amendments**;
 - the scope rule: stay inside the chunk's goal; work a later chunk or another decision covers stays out even when it seems to belong here, reported as "left for chunk K";
 - `kind: review-fix`: the findings the goal names, copied from the state's **Review**, and for each verify id the issue's `problem`, `evidence`, `fix` and `touches`, copied from `.verify/issues.json`; the subagent never reads or writes `.verify/`;
 - `tdd: yes`: test first through the seams approved with the plan: one failing test per behaviour, the minimum code to pass it, repeat; refactor only while green;

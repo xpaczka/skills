@@ -22,7 +22,6 @@ Skills degrade gracefully outside Claude Code. A step that depends on a harness 
 
 | If the harness has… | do | else |
 |---|---|---|
-| a plan mode | enter it; approve through its UI | write the plan to the state file; approve in chat |
 | subagents | run independent work in parallel subagents | run it sequentially, each step starting from only its brief |
 | a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |
 | context clearing | tell the user to `/clear`, then re-invoke | tell the user to start a new chat, then re-invoke |
