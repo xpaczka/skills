@@ -25,14 +25,13 @@ Continue at step 3.
 1. **Effort** (only when the harness lets you set a subagent's reasoning effort). Ladder: `low < medium < high < xhigh < max`.
    - Configured effort: the first value found in the harness settings, most specific file first. For Claude Code: `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json`; in each, `modelSettings.<current model>.effortLevel`, then `effortLevel`.
    - Reviewer effort = configured + `config.review_effort_bump` levels, capped at `max`. Nothing configured → `xhigh`.
-2. **Thermo-nuclear skill**: the first `thermo-nuclear-code-quality-review/SKILL.md` found under `~/.agents/skills/`, `~/.claude/skills/`, `~/.cursor/skills/`, then the repo's `.agents/skills/` and `.claude/skills/`. Pass its **path**: the skill is user-invoked, so the reviewer reads the file instead of invoking it.
-3. Run both in parallel subagents when the harness has them; otherwise one after the other, each starting from only its brief. Build the briefs from the state sections verbatim, without your own commentary. Both share:
+2. Run both in parallel subagents when the harness has them; otherwise one after the other, each starting from only its brief. Build the briefs from the state sections verbatim, without your own commentary. Both share:
 
 > Review the changes in `git diff <base_commit>...HEAD` (commits: `git log --oneline <base_commit>..HEAD`). Read whatever code you need; do not edit any file. Report at most 10 findings, highest conviction first, each exactly as:
 > `- severity: blocker|high|medium|low · file: path:line · finding: <one sentence> · remedy: <one or two sentences>`
 > If nothing clears the bar, reply `No findings.`
 
-**(a) Thermo-nuclear (code quality)**: paste the state's **Ticket** and **Decisions** as "what was asked; judge whether the structure is warranted by it, and never propose dropping a decided behaviour", then: "Read `<skill path>` and apply it to these changes." If the skill was not found, use its core prompt instead:
+**(a) Code quality**: paste the state's **Ticket** and **Decisions** as "what was asked; judge whether the structure is warranted by it, and never propose dropping a decided behaviour", then:
 
 > Perform a deep code quality audit of the current branch's changes. Rethink how to structure / implement the changes to meaningfully improve code quality without impacting behavior. Work to improve abstractions, modularity, reduce Spaghetti code, improve succinctness and legibility. Be ambitious, if there is a clear path to improving the implementation that involves restructuring some of the codebase, go for it. Be extremely thorough and rigorous. Measure twice, cut once.
 
@@ -43,7 +42,7 @@ Continue at step 3.
 Number every finding `R<round>.<n>`, blockers first, then by severity, labelled with its axis (and verify id, if any):
 
 ```
-R1.1 [thermo · blocker] path:line: finding → remedy
+R1.1 [quality · blocker] path:line: finding → remedy
 R1.2 [verify:spec · medium] path:line: finding → fix (spec-001)
 ```
 
