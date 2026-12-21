@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, line budgets, file layout, openai.yaml), whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, line budgets, file layout, openai.yaml, one README catalog row with the right link text and invocation), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,7 +36,47 @@ yaml_value() {
   ' "$1" | yaml_scalar
 }
 
+# Prints one line per README catalog row, "line<TAB>path<TAB>link text<TAB>invocation", for rows under "## Catalog".
+catalog_rows() {
+  awk -F'|' '
+    /^## / { inside = ($0 == "## Catalog"); next }
+    !inside || $0 !~ /^\| *\[/ { next }
+    {
+      link = $2; inv = $3
+      gsub(/^ +| +$/, "", link); gsub(/^ +| +$/, "", inv)
+      text = link; sub(/^\[/, "", text); sub(/\]\(.*$/, "", text)
+      path = link; sub(/^[^(]*\(/, "", path); sub(/\).*$/, "", path)
+      printf "%d\t%s\t%s\t%s\n", NR, path, text, inv
+    }
+  ' README.md
+}
+
+# Prints "file:line<TAB>target" for each relative inline link ](target) in the given Markdown files,
+# skipping fenced code blocks and inline code spans. The target keeps any #anchor.
+relative_links() {
+  awk '
+    FNR == 1 { fence = "" }
+    {
+      s = $0; sub(/^ +/, "", s)
+      c = substr(s, 1, 1)
+      if ((c == "`" || c == "~") && match(s, "^" (c == "`" ? "`" : "~") "+") && RLENGTH >= 3) {
+        if (fence == "") { fence = c; flen = RLENGTH; next }
+        if (c == fence && RLENGTH >= flen && substr(s, RLENGTH + 1) ~ /^[[:space:]]*$/) { fence = ""; next }
+      }
+      if (fence != "") next
+      line = $0
+      gsub(/`[^`]*`/, "", line)
+      while (match(line, /\]\([^)[:space:]]+/)) {
+        target = substr(line, RSTART + 2, RLENGTH - 2)
+        line = substr(line, RSTART + RLENGTH)
+        if (target !~ /^(https?:|mailto:|#)/) printf "%s:%d\t%s\n", FILENAME, FNR, target
+      }
+    }
+  ' "$@"
+}
+
 shopt -s nullglob
+catalog=$(catalog_rows)
 dirs=(skills/*/)
 [ ${#dirs[@]} -eq 0 ] && echo "· no skills yet"
 
@@ -84,8 +124,39 @@ for dir in "${dirs[@]}"; do
       || fail "$openai: user-invoked in Claude Code: $claude_user, in Codex: $codex_user (set disable-model-invocation: true and policy.allow_implicit_invocation: false together)"
   fi
 
+  # Exactly one README catalog row, its link text the name with non-breaking hyphens, its invocation matching the frontmatter.
+  rows=$(printf '%s\n' "$catalog" | awk -F'\t' -v p="$skill" '$2 == p')
+  count=$(printf '%s' "$rows" | grep -c . || true)
+  if [ "$count" -ne 1 ]; then
+    fail "README.md: $count catalog rows link $skill (need exactly 1)"
+  else
+    IFS=$'\t' read -r row_line _ row_text row_inv <<< "$rows"
+    want_text=$(printf '%s' "$name" | sed 's/-/\&#8209;/g')
+    [ "$(frontmatter_value "$skill" disable-model-invocation)" = "true" ] && want_inv=User || want_inv=Model
+    [ "$row_text" = "$want_text" ] || fail "README.md:$row_line: link text must be '$want_text' (each '-' as '&#8209;')"
+    [ "$row_inv" = "$want_inv" ] || fail "README.md:$row_line: invocation must be '$want_inv' for $name"
+  fi
+
   [ "$errors" -eq "$before" ] && echo "✔ $name"
 done
+
+# Every catalog row links an existing skill.
+while IFS=$'\t' read -r row_line row_path _ _; do
+  [ -n "$row_line" ] || continue
+  [[ "$row_path" =~ ^skills/[^/]+/SKILL\.md$ ]] && [ -f "$row_path" ] \
+    || fail "README.md:$row_line: catalog row links '$row_path', which is not an existing skills/<name>/SKILL.md"
+done <<< "$catalog"
+
+# Relative links inside skills resolve to a file, relative to the linking file and without any #anchor.
+md_files=()
+while IFS= read -r file; do md_files+=("$file"); done < <(find skills -name '*.md' | sort)
+if [ ${#md_files[@]} -gt 0 ]; then
+  while IFS=$'\t' read -r where target; do
+    file=${where%:*}
+    path=${target%%#*}
+    [ -e "$(dirname "$file")/$path" ] || fail "$where: broken link '$target'"
+  done < <(relative_links "${md_files[@]}")
+fi
 
 # Whitespace rules from .editorconfig, checked without extra tools.
 while IFS= read -r file; do

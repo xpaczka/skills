@@ -5,7 +5,7 @@ Agent Skills (`SKILL.md` format) that work in Claude Code, Cursor, Codex and any
 ## Layout
 
 - One flat folder per skill: `skills/<name>/SKILL.md`, the folder name equal to the frontmatter `name`.
-- The repo installs as a bundle (the Claude Code plugin, or `npx skills add xpaczka/skills -s '*'`), so skills may call sibling skills with the Skill tool. Links still stay inside a skill's folder, since npx copies each skill folder separately.
+- The repo installs as a bundle (the Claude Code plugin, or `npx skills add xpaczka/skills -s '*'`), so skills may call sibling skills with the Skill tool. Links still stay inside a skill's folder, since npx copies each skill folder separately, and `scripts/check.sh` fails on a relative link whose file is missing.
 - Repo tooling lives in `scripts/`.
 
 ## Catalog
@@ -17,6 +17,8 @@ Every skill has a row in the `README.md` catalog table, with the name linked to 
 ```
 
 In the link text, write each hyphen as `&#8209;` (a non-breaking hyphen), so GitHub keeps the name on one line: `[web&#8209;ready&#8209;audit](skills/web-ready-audit/SKILL.md)`. The path keeps plain hyphens.
+
+`scripts/check.sh` enforces it: exactly one row per skill, that link text, `User` exactly when the frontmatter sets `disable-model-invocation: true`, and no row for a skill that does not exist.
 
 ## Develop
 

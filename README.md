@@ -12,12 +12,14 @@ Agent-agnostic [Agent Skills](https://agentskills.io) (`SKILL.md` format) for a 
 
 ## Install
 
-The repo installs as one bundle: every skill at once. With the [`skills` CLI](https://github.com/vercel-labs/skills), globally:
+The repo installs as one bundle: every skill at once. With the [`skills` CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-npx skills@latest add xpaczka/skills -s '*' -g -y
+npx skills@latest add xpaczka/skills
 npx skills update -g -y   # pull the latest main; there are no version bumps
 ```
+
+The CLI asks which skills (pick all), which agents and which scope (pick global). To skip the prompts, on a new machine or in a script: `npx skills@latest add xpaczka/skills -s '*' -g -y`.
 
 ### Moving from the plugin to npx
 
@@ -25,7 +27,7 @@ A machine that installed the Claude Code plugin keeps its old copy. Switch it to
 
 ```sh
 claude plugin uninstall skills@xpaczka   # or /plugin in a session
-npx skills@latest add xpaczka/skills -s '*' -g -y
+npx skills@latest add xpaczka/skills
 ```
 
 From then on, `npx skills update -g -y` keeps it current. Installing through both channels at once gives every skill twice.
