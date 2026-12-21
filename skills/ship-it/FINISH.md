@@ -27,7 +27,7 @@ Only when the state's `tracker_writes` allows it:
 
 ## 4. Log lessons
 
-Call the Skill tool with "lessons", passing `log ship-it`, for the whole feature: friction from every phase that is not logged yet, and the project facts worth keeping. Feature history stays in the record. When the Skill tool cannot find `lessons`, skip this step.
+Call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install), passing `log ship-it`, for the whole feature: friction from every phase that is not logged yet, and the project facts worth keeping. Feature history stays in the record. When the Skill tool lists neither name, skip this step.
 
 ## 5. Close
 

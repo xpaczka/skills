@@ -20,27 +20,16 @@ npx skills update -g -y   # pull the latest main; there are no version bumps
 
 The CLI asks which skills (pick all), which agents and which scope (pick global). To skip the prompts, on a new machine or in a script: `npx skills@latest add xpaczka/skills -s '*' -g -y`.
 
-### Moving from the plugin to npx
-
-A machine that installed the Claude Code plugin keeps its old copy. Switch it to npx once:
-
-```sh
-claude plugin uninstall skills@xpaczka   # or /plugin in a session
-npx skills@latest add xpaczka/skills
-```
-
-From then on, `npx skills update -g -y` keeps it current. Installing through both channels at once gives every skill twice.
-
-### Alternative: Claude Code plugin
-
-Every skill is then namespaced (`/skills:ship-it`; the bare `/ship-it` still works unless a project defines its own `ship-it`):
+Or, in Claude Code, install it as a plugin:
 
 ```sh
 /plugin marketplace add xpaczka/skills
-/plugin install skills@xpaczka
+/plugin install xpaczka@xpaczka
 ```
 
-The plugin carries no version, so each new commit counts as an update. Pull it with `claude plugin update skills@xpaczka` (or `/plugin marketplace update xpaczka` in a session). Third-party marketplaces do not auto-update unless you turn it on in `/plugin` → Marketplaces.
+Plugin skills are namespaced, so you call them as `/xpaczka:ship-it`, `/xpaczka:merge-parent-branch` and so on; an npx install keeps the bare `/ship-it`. The plugin carries no version, so each new commit counts as an update. Pull it with `claude plugin update xpaczka@xpaczka` (or `/plugin marketplace update xpaczka` in a session). Third-party marketplaces do not auto-update unless you turn it on in `/plugin` → Marketplaces.
+
+Pick one channel: installing through both gives every skill twice. A machine that still has the old `skills@xpaczka` plugin drops it with `claude plugin uninstall skills@xpaczka` before installing either.
 
 ### Claude Code permissions
 

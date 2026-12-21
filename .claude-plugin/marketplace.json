@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "name": "skills",
+      "name": "xpaczka",
       "source": "./",
       "description": "Agent-agnostic skills for a controlled, chunked development workflow."
     }

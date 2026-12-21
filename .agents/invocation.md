@@ -16,6 +16,8 @@ Harnesses that honour `disable-model-invocation` (Claude Code) hide a user-invok
 
 A skill's own step that runs another skill says so with the tool: `Call the Skill tool with "tdd"`. Naming the tool fires it far more reliably than a `/tdd` dropped into prose, and the bare name assumes no harness's trigger syntax. Never link into another skill's folder (`../other/FILE.md`); material a skill owns is reached by calling that skill.
 
+A plugin install lists every skill of this repo under the plugin namespace (`xpaczka:lessons`), and the Skill tool may not resolve the bare name. A call to a sibling names both forms once, `"lessons" (listed as "xpaczka:lessons" in a plugin install)`, and its fallback fires only when neither is listed, so a plugin install never skips the call silently.
+
 The Skill tool takes one skill per call. A step that needs two is two calls: `Call the Skill tool twice, for "tdd" and "pr"`.
 
 This only works for a **model-invoked** target. When a step depends on a user-invoked skill, address the human: "tell the user to run `/<name>`".

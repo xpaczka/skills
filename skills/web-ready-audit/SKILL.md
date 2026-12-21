@@ -27,7 +27,7 @@ The method is the same on every stack (Next.js, Vite, TanStack, Astro, Django, R
 
 ## Run
 
-1. **Arguments.** `[url]` is an argument starting with `http://` or `https://`, or a bare host such as `example.com`. `[path]` is the app folder, default the current directory. Then, from `[path]`, call the Skill tool with "lessons", passing `read web-ready-audit` (here and in step 10, skip the call silently when the Skill tool cannot find `lessons`).
+1. **Arguments.** `[url]` is an argument starting with `http://` or `https://`, or a bare host such as `example.com`. `[path]` is the app folder, default the current directory. Then, from `[path]`, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install), passing `read web-ready-audit` (here and in step 10, skip the call silently when the Skill tool lists neither name).
 2. **Discover** ([DISCOVER.md](DISCOVER.md)): the app (ask when a monorepo holds several), the four questions, the declared and installed runtime, the tools, and the target URL by precedence.
 3. **Source.** In the app, find the files behind the head, robots.txt and the sitemap (static files or generators), and the deploy config. Grep for `noindex`, `canonical`, `robots`, `sitemap`, `<title`, `lang=`, `og:`, `twitter:`, `icon`, `manifest` and `ld+json`. Keep each hit's `file:line` for the findings. Also collect the URLs later runs will request: the project's other hosts ([CHECKS-CRAWL.md](CHECKS-CRAWL.md#preview-and-staging-hosts)) and, when a redirect map shows, up to 10 old URLs ([CHECKS-OPS.md](CHECKS-OPS.md#migration-redirects)).
 4. **Build** the app, then typecheck and lint when it has them ([DISCOVER.md](DISCOVER.md#build)). With dependencies missing, ask once before a frozen install.

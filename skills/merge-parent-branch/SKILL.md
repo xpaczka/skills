@@ -18,7 +18,7 @@ You merge the parent branch into the current branch end to end: sync both with t
 
 ## Run
 
-Before step 1, call the Skill tool with "lessons", passing `read merge-parent-branch`. When the run ends (pushed, already up to date, or stopped for the user to act), call it with `log merge-parent-branch`. When the Skill tool cannot find `lessons`, skip both calls silently.
+Before step 1, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install), passing `read merge-parent-branch`. When the run ends (pushed, already up to date, or stopped for the user to act), call it with `log merge-parent-branch`. When the Skill tool lists neither name, skip both calls silently.
 
 1. **Resume.** If `git rev-parse -q --verify MERGE_HEAD` succeeds, a merge is in progress: `<ref>` is the ref named on the first line of `$(git rev-parse --git-path MERGE_MSG)`. Go to step 8.
 2. **Clean tree.** `git status --porcelain --untracked-files=no` must be empty. Otherwise list those files, ask the user to commit or discard them, and stop. Untracked files stay as they are; git itself refuses a merge that would overwrite one. A detached HEAD also stops here: name it and ask for a branch.

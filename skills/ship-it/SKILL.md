@@ -56,7 +56,7 @@ If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue wit
 
 ## Lessons
 
-Before following a phase file (GRILL, PLAN, CHUNK, REVIEW or FINISH), once per invocation, call the Skill tool with "lessons", passing `read ship-it`; `status`, `clean`, `history` and `setup` read no lessons. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool cannot find `lessons`, skip these calls silently; they never block ship-it.
+Before following a phase file (GRILL, PLAN, CHUNK, REVIEW or FINISH), once per invocation, call the Skill tool with "lessons" (listed as "xpaczka:lessons" in a plugin install), passing `read ship-it`; `status`, `clean`, `history` and `setup` read no lessons. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool lists neither name, skip these calls silently; they never block ship-it.
 
 ## Subcommands
 
