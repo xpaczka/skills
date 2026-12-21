@@ -12,7 +12,7 @@ Write a model-invoked `description` in [invocation.md](invocation.md)'s three pa
 - What only some branches reach goes in a reference file beside `SKILL.md`, behind a pointer such as "read [PLAN.md](PLAN.md)". The agent reads it only when that branch runs.
 - Reference files sit flat at the skill root with UPPERCASE names (`PLAN.md`, `REVIEW.md`). A template the skill fills in at runtime is `<NAME>-FORMAT.md` (`STATE-FORMAT.md`); a non-Markdown format goes in a fenced block inside one (`CONFIG-FORMAT.md` wraps YAML).
 - Markdown only: `.md` files at the skill root. No other file or subfolder (see [Markdown only](#markdown-only)).
-- Budgets: `SKILL.md` at most 120 lines, any other `.md` in the skill at most 150. Over budget means split by branch, not trim to fit.
+- Budgets: `SKILL.md` aims for under 100 lines, since it loads on every invocation, and goes up to 120 (the hard cap) only where cutting would lose information every branch needs; any other `.md` in the skill at most 150. A new rule replaces the prose it supersedes rather than sitting beside it, so a skill's total stays flat. Over budget means split by branch, not trim to fit.
 
 `scripts/check.sh` enforces the naming, placement and budgets.
 

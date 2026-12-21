@@ -60,7 +60,7 @@ left for later chunks:
 
 ## 3b. Parallel wave
 
-Not yet tested end to end; needs git 2.40 or later (`merge-tree --merge-base`; older git prints `conflict=error`: stop and say so). Each step runs this block with its `mode` and the chunk's `worktree` path as step 2's block printed it:
+Needs git 2.40 or later (`merge-tree --merge-base`; older git prints `conflict=error`: stop and say so). Each step runs this block with its `mode` and the chunk's `worktree` path as step 2's block printed it:
 ```sh
 ( mode=add; wt="<worktree path>"   # mode: add | check | remove
   case $mode in add) git worktree add -q --detach "$wt" HEAD && echo "worktree=$wt" ;; remove) git worktree remove --force "$wt" && echo "removed=$wt" ;;
