@@ -41,9 +41,9 @@ key=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[:/]([^/]
 [ -n "$key" ] || key=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
 key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')
 branch=$(git branch --show-current); dir="$home/repos/$key"; state="$dir/work/$(printf '%s' "$branch" | tr / -).md"
-mark() { if [ -f "$1" ]; then echo "$1 (exists)"; else echo "$1 (missing)"; fi; }
 echo "ship_it_home=$home"; echo "repo_root=$root"; echo "repo_key=$key"; echo "branch=${branch:-(detached HEAD)}"
-echo "global_config=$(mark "$home/config.yml")"; echo "repo_config=$(mark "$dir/config.yml")"; echo "state_file=$(mark "$state")"
+for kv in "global_config=$home/config.yml" "repo_config=$dir/config.yml" "state_file=$state"; do
+  [ -f "${kv#*=}" ] && echo "$kv (exists)" || echo "$kv (missing)"; done
 [ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"
 echo "records=$dir/records"
 )

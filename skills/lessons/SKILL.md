@@ -30,14 +30,14 @@ Run this block once per `read`, `log` or `review`, in one shell call from inside
 (
 skill=lessons
 home=${LESSONS_HOME:-$HOME/.agents/lessons}; [ -d "$home" ] && home=$(cd "$home" && pwd -P)
-show() { # <label> <folder> [index]
-  if [ ! -d "$2" ]; then echo "$1=$2 (missing)"; return; fi; echo "$1=$2 (exists)"
-  if [ -n "$3" ]; then [ -f "$2/README.md" ] && grep '^- ' "$2/README.md" | sed 's/^/  /'; return; fi
-  find "$2" -maxdepth 1 -name '*.md' ! -name README.md | sort | while IFS= read -r f; do
+show() { # reads lbl, d, idx
+  if [ ! -d "$d" ]; then echo "$lbl=$d (missing)"; return; fi; echo "$lbl=$d (exists)"
+  if [ -n "$idx" ]; then [ -f "$d/README.md" ] && grep '^- ' "$d/README.md" | sed 's/^/  /'; return; fi
+  find "$d" -maxdepth 1 -name '*.md' ! -name README.md | sort | while IFS= read -r f; do
     printf '  %s: %s (seen %s)\n' "${f##*/}" "$(sed -n '1s/^# //p' "$f")" "$(grep -cE '^- [0-9]{4}-[0-9]{2}-[0-9]{2},' "$f")"
   done
 }
-echo "lessons_home=$home"; show skill_bucket "$home/skills/$skill"
+echo "lessons_home=$home"; lbl=skill_bucket d="$home/skills/$skill" idx= show
 src=none; for p in "$HOME/.agents/skills/$skill" "$HOME/.claude/skills/$skill"; do
   [ -L "$p" ] || continue; t=$(cd "$p" && pwd -P); top=$(git -C "$t" rev-parse --show-toplevel 2>/dev/null) || continue
   [ "$t" = "$top/skills/$skill" ] && { src=$t; break; }
@@ -47,12 +47,12 @@ key=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[:/]([^/]
 [ -n "$key" ] || key=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
 key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')
 dir="$home/repos/$key"; cfg="$dir/config.yml"
-val() { [ -f "$cfg" ] && sed -n "s/^$1:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" | head -1; }
-loc=$(val location); fd=$(val friction_dir); md=$(val memory_dir)
+val() { [ -f "$cfg" ] && sed -n "s/^$k:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" | head -1; }
+loc=$(k=location val); fd=$(k=friction_dir val); md=$(k=memory_dir val)
 echo "repo_root=$root"; echo "repo_key=$key"; echo "config=$cfg"; echo "location=${loc:-home}"
-show home_friction "$dir/friction"; show home_memory "$dir/memory" index
+lbl=home_friction d="$dir/friction" idx= show; lbl=home_memory d="$dir/memory" idx=1 show
 fd=${fd:-docs/friction-log}; md=${md:-docs/memory}
-show repo_friction "$root/${fd%/}"; show repo_memory "$root/${md%/}" index
+lbl=repo_friction d="$root/${fd%/}" idx= show; lbl=repo_memory d="$root/${md%/}" idx=1 show
 )
 ```
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README skill item with the name as link text and a `/name` command exactly when user-invoked, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), README skill items linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README skill item with the name as link text and a `/name` command exactly when user-invoked, the structured-question row from .agents/authoring.md byte-identical in SKILL.md, no $1-style positional parameters in SKILL.md), README skill items linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -109,6 +109,10 @@ for dir in "${dirs[@]}"; do
 
   lines=$(($(wc -l < "$skill")))
   [ "$lines" -le "$SKILL_MAX" ] || fail "$skill: $lines lines (budget $SKILL_MAX)"
+  # The harness substitutes $1, $2 ... in SKILL.md with the skill's arguments, so shell blocks there must not use them.
+  while IFS=: read -r pos_line _; do
+    fail "$skill:$pos_line: positional parameter (\$1, \${2} ...); harnesses replace these with the skill's arguments, so use named variables"
+  done < <(grep -nE '\$\{?[0-9]' "$skill" || true)
   [ -z "$question_row" ] || grep -qxF -- "$question_row" "$skill" \
     || fail "$skill: capability table needs the '| a structured question UI |' row exactly as in .agents/authoring.md"
 
