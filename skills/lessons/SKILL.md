@@ -45,7 +45,8 @@ done; echo "skill_dev_checkout=$src"
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "repo_root=(none: not in a git repo)"; exit 0; }
 key=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[:/]([^/]+)/([^/]+)$#\1-\2#')
 [ -n "$key" ] || key=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
-key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]'); dir="$home/repos/$key"; cfg="$dir/config.yml"
+key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')
+dir="$home/repos/$key"; cfg="$dir/config.yml"
 val() { [ -f "$cfg" ] && sed -n "s/^$1:[[:space:]]*[\"']\{0,1\}\([^\"'#[:space:]]*\).*/\1/p" "$cfg" | head -1; }
 loc=$(val location); fd=$(val friction_dir); md=$(val memory_dir)
 echo "repo_root=$root"; echo "repo_key=$key"; echo "config=$cfg"; echo "location=${loc:-home}"
@@ -90,7 +91,7 @@ Run at the end of the calling skill, when the user corrects you, or on "log this
 
 1. **Collect.** List the run's friction and the memory worth keeping. Skip what is already written down elsewhere: a rule lint enforces, a fact one file or command shows, a trade-off decision (the repo's ADRs or AGENTS.md), feature history (ship-it's records).
 2. **Fix first.** Remove the cause yourself when it is a doc line in this repo the calling skill lets you edit, or the calling skill's own file under `skill_dev_checkout` (then run that checkout's checks). Mention the fix in the closing line and log nothing for it.
-3. **Route.** A defect in one of the xpaczka skills themselves (`lessons`, `ship-it`, `merge-parent-branch`, `web-ready-audit`) goes to `<lessons_home>/skills/<that skill>/`, never the repo log. Everything else goes to the repo's folders: `repo_*` when `location=repo` or for a one-time entry, else `home_*`.
+3. **Route.** A defect in the skill `<skill>` names goes to `skill_bucket`, never the repo log; a defect in another skill (lessons itself included) goes to `$lessons_home/skills/<that skill>/`. Everything else goes to the repo's folders: `repo_*` when `location=repo` or for a one-time entry, else `home_*`.
 4. **Dedupe.** If a listed entry describes the same friction, add a `Seen` line to it (and sharpen its Fix if you learned more) instead of a new file. A memory fact whose area file exists goes into that file.
 5. **Write.** New friction: `YYYY-MM-DD-<slug>.md` per [FRICTION-FORMAT.md](FRICTION-FORMAT.md). Memory: `<area>.md` plus its `README.md` index line, per [MEMORY-FORMAT.md](MEMORY-FORMAT.md). Create folders as needed.
 6. **Report** in one line, e.g. `Lessons: friction 2026-12-21-stale-lockfile.md (new), memory build.md (updated) in ~/.agents/lessons/repos/acme-shop/`.

@@ -10,7 +10,7 @@ Every `SKILL.md` is split by one axis, **invocation**: who can reach it.
 
   `scripts/check.sh` fails a model-invoked description without "Use when". A user-invoked description stays one short sentence for a human.
 
-Each harness hides a user-invoked skill from the model in its own way, so nothing but the human can fire it, including another skill. A user-invoked skill may call model-invoked skills, never another user-invoked one.
+Harnesses that honour `disable-model-invocation` (Claude Code) hide a user-invoked skill from the model, so there only the human can fire it, never another skill. A user-invoked skill may call model-invoked skills, never another user-invoked one.
 
 ## Dependencies between skills
 

@@ -4,7 +4,7 @@ Reviewers read the feature's diff the way a colleague would: they know **what** 
 
 ## 1. Prepare
 
-1. Uncommitted changes would escape the review: if `git status --porcelain` is not empty, ask the user to commit them or say "review anyway".
+1. Uncommitted changes would escape the review: if `git status --porcelain` (plus the lesson excludes when they apply) is not empty, ask the user to commit them or say "review anyway".
 2. If `git log <base_commit>..HEAD` is empty, there is nothing to review; say so and stop.
 3. Add 1 to `review_rounds` and open `### Round R` under **Review**.
 4. Pick the reviewer: the repo's own verify skill when `<repo root>/.claude/skills/verify/SKILL.md` or `<repo root>/.agents/skills/verify/SKILL.md` exists (step 2a), else ship-it's two reviewers (step 2b).

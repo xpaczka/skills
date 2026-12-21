@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of root .md files, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of UPPERCASE root .md files, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to a file inside the same skill's folder, the repo-key lines (key=... and [ -n "$key" ]) byte-identical in ship-it's and lessons' SKILL.md, whitespace rules, the em-dash ban, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -67,6 +67,20 @@ relative_links() {
   ' "$@"
 }
 
+# Prints <path> with "." and ".." segments resolved by text alone; a path that climbs above its start begins with "..".
+normalize_path() {
+  local rest="$1/" out="" seg
+  while [ -n "$rest" ]; do
+    seg=${rest%%/*}; rest=${rest#*/}
+    case "$seg" in
+      "" | .) ;;
+      ..) case "$out" in "" | .. | */..) out=${out:+$out/}.. ;; */*) out=${out%/*} ;; *) out="" ;; esac ;;
+      *) out=${out:+$out/}$seg ;;
+    esac
+  done
+  printf '%s\n' "$out"
+}
+
 shopt -s nullglob
 catalog=$(catalog_rows)
 # Every SKILL.md carries the structured-question capability row exactly as .agents/authoring.md states it.
@@ -98,30 +112,26 @@ for dir in "${dirs[@]}"; do
   [ -z "$question_row" ] || grep -qxF -- "$question_row" "$skill" \
     || fail "$skill: capability table needs the '| a structured question UI |' row exactly as in .agents/authoring.md"
 
-  # Skills are Markdown-only: .md files at the root, nothing else. Files come from git (so ignored ones such as
-  # .DS_Store pass); folders from disk, so an empty or ignored-only subfolder still fails.
+  # Skills are Markdown-only: UPPERCASE .md files at the root, nothing else. Folders come from disk, so an empty or
+  # ignored-only subfolder fails (and covers every file inside it); root files from git, so ignored ones such as
+  # .DS_Store pass. The ":(glob)" pathspec keeps "*" from crossing "/".
   only="a skill folder holds only .md files at its root (skills are Markdown-only)"
   while IFS= read -r sub; do
     fail "$sub/: subfolder not allowed; $only"
   done < <(find "$dir" -mindepth 1 -type d)
   while IFS= read -r file; do
-    rel=${file#"$dir"/}
-    case "$rel" in
-      */*) ;; # its subfolder already failed above
-      *.md) ;;
+    [ -f "$file" ] || continue
+    case "$file" in
+      "$skill") ;; # budgeted above
+      *.md)
+        lines=$(($(wc -l < "$file")))
+        [ "$lines" -le "$FILE_MAX" ] || fail "$file: $lines lines (budget $FILE_MAX)"
+        [[ "${file#"$dir"/}" =~ ^[A-Z0-9-]+\.md$ ]] \
+          || fail "$file: reference file names are UPPERCASE (e.g. PLAN.md, STATE-FORMAT.md)"
+        ;;
       *) fail "$file: file not allowed; $only" ;;
     esac
-  done < <(git ls-files --cached --others --exclude-standard -- "$dir")
-  while IFS= read -r file; do
-    lines=$(($(wc -l < "$file")))
-    [ "$lines" -le "$FILE_MAX" ] || fail "$file: $lines lines (budget $FILE_MAX)"
-    rel=${file#"$dir"/}
-    if [[ "$rel" == */* ]]; then
-      fail "$file: .md files belong at the skill root, not in a subfolder"
-    elif ! [[ "$rel" =~ ^[A-Z0-9-]+\.md$ ]]; then
-      fail "$file: reference file names are UPPERCASE (e.g. PLAN.md, STATE-FORMAT.md)"
-    fi
-  done < <(find "$dir" -name '*.md' ! -path "$skill")
+  done < <(git ls-files --cached --others --exclude-standard -- ":(glob)$dir/*")
 
   # Exactly one README catalog row, its link text the name with non-breaking hyphens, its invocation matching the frontmatter.
   rows=$(printf '%s\n' "$catalog" | awk -F'\t' -v p="$skill" '$2 == p')
@@ -146,15 +156,33 @@ while IFS=$'\t' read -r row_line row_path _ _; do
     || fail "README.md:$row_line: catalog row links '$row_path', which is not an existing skills/<name>/SKILL.md"
 done <<< "$catalog"
 
-# Relative links inside skills resolve to a file, relative to the linking file and without any #anchor.
+# Relative links inside skills stay in the linking skill's folder (npx copies each folder on its own) and resolve to
+# a file, relative to the linking file and without any #anchor.
 md_files=()
 while IFS= read -r file; do md_files+=("$file"); done < <(find skills -name '*.md' | sort)
 if [ ${#md_files[@]} -gt 0 ]; then
   while IFS=$'\t' read -r where target; do
     file=${where%:*}
     path=${target%%#*}
-    [ -e "$(dirname "$file")/$path" ] || fail "$where: broken link '$target'"
+    own=${file#skills/}; own=skills/${own%%/*}
+    case "$path" in
+      /*) resolved=/ ;;
+      *) resolved=$(normalize_path "$(dirname "$file")/$path") ;;
+    esac
+    case "$resolved/" in
+      "$own"/*) [ -e "$resolved" ] || fail "$where: broken link '$target'" ;;
+      *) fail "$where: link '$target' leaves the skill's folder" ;;
+    esac
   done < <(relative_links "${md_files[@]}")
+fi
+
+# ship-it and lessons derive the repo key with the same lines, so one repo's state and lessons share a key.
+key_re='^(key=|\[ -n "\$key" \])'
+want=$(grep -E "$key_re" skills/ship-it/SKILL.md 2> /dev/null || true)
+if [ -z "$want" ]; then
+  fail "skills/ship-it/SKILL.md: no repo-key lines (key=... and [ -n \"\$key\" ]) in its Locate state block"
+elif [ "$(grep -E "$key_re" skills/lessons/SKILL.md 2> /dev/null || true)" != "$want" ]; then
+  fail "skills/lessons/SKILL.md: repo-key lines (key=... and [ -n \"\$key\" ]) must be byte-identical to skills/ship-it/SKILL.md's"
 fi
 
 # Whitespace rules (LF, 2-space indent, final newline, no trailing whitespace outside Markdown), checked without extra tools.
@@ -173,9 +201,6 @@ done < <(git ls-files --cached --others --exclude-standard)
 while IFS= read -r hit; do
   fail "$hit: em-dash (rewrite with a comma, colon, period or parentheses)"
 done < <(git grep -nI --untracked $'\xe2\x80\x94' | cut -d: -f1,2 || true)
-while IFS= read -r hit; do
-  fail "$hit: links must stay inside the skill's folder (found '](../')"
-done < <(git grep -nI --untracked -F '](../' -- skills/ | cut -d: -f1,2 || true)
 
 # A pinned version freezes plugin installs: without one, Claude Code versions the plugin by commit SHA.
 while IFS= read -r hit; do

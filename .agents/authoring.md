@@ -2,6 +2,10 @@
 
 Call the Skill tool with "writing-for-agents" before writing or editing a skill (install: `npx skills add mattpocock/skills -s writing-for-agents -g`). It holds the writing discipline; this file adds the repo's own conventions. Invocation and skill-to-skill calls: [invocation.md](invocation.md).
 
+## Description
+
+Write a model-invoked `description` in [invocation.md](invocation.md)'s three parts (what it does, "Use when …", pointers to sibling skills); a user-invoked one is one short sentence for a human.
+
 ## Progressive disclosure
 
 - `SKILL.md` holds only what every branch needs: a router of subcommands, hard rules, and pointers.

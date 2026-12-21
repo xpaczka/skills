@@ -6,7 +6,7 @@ Settles the handed-off chunk, has a subagent implement the next one, and hands i
 
 If a chunk has `status: handed-off`:
 
-1. **Uncommitted changes** (`git status --porcelain` is not empty): the user's `/ship-it next`, 'Commit & …' answer, or `review`/`auto` autonomy is their word to commit. Commit the whole working tree, their own edits since the handoff included: `git add -A`, then `git commit` with the message from the arguments, else the chunk's `commit_message`. If a hook fails, show its output and stop; never retry with `--no-verify`.
+1. **Uncommitted changes** (`git status --porcelain`, plus the lesson excludes when they apply, is not empty): the user's `/ship-it next`, 'Commit & …' answer, or `review`/`auto` autonomy is their word to commit. Commit the whole working tree but in-repo lesson files, their own edits since the handoff included: `git add -A`, or with the lesson excludes `git add -A -- ':(top)' ':(top,exclude)docs/friction-log' ':(top,exclude)docs/memory'` (lessons' `repo_friction` and `repo_memory`, repo-relative), then `git commit` with the message from the arguments, else the chunk's `commit_message`. If a hook fails, show its output and stop; never retry with `--no-verify`.
 2. **Clean tree, HEAD moved**: the user committed.
 3. **Clean tree, HEAD unchanged**: the chunk's changes are gone. Ask: redo it, skip it, or amend the plan.
 

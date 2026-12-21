@@ -12,7 +12,7 @@ You drive one feature through fixed phases in one thread, stopping for the user 
 ## Hard rules
 
 - **Commits happen only on the user's word.** The user commits, answers 'Commit & …' at a chunk handoff, runs `/ship-it next`, or chose `review` or `auto` autonomy, which lets you commit each green chunk; those are the only times you run `git add` and `git commit`. Never run `amend`, `rebase`, `reset`, `push`, `stash`/`stash pop`, `checkout` of files, or a commit with `--no-verify`. `git switch -c` or `git worktree add -b` for a new feature branch is allowed, and so are the parallel wave's own commands: `git worktree add --detach` and `git worktree remove` under `SHIP_IT_HOME/repos/<key>/worktrees/`, `git merge-tree`, `git cherry-pick --no-commit`, and a wave subagent's commit inside its own detached worktree there, which never touches the feature branch. The only push is the one `/ship-it pr` makes.
-- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`. Lesson files are the exception: they go where `lessons` puts them, outside the repo unless the user asked for them in it.
+- **Nothing ship-it writes lands in the repo.** Every ship-it file goes under `SHIP_IT_HOME`. Lesson files go where `lessons` puts them, and in-repo ones stay the user's to commit: while `repo_friction` or `repo_memory` (from lessons' Locate) holds lesson files the user has not committed, end every `git add -A` and `git status --porcelain` with the **lesson excludes**, `-- ':(top)' ':(top,exclude)<friction dir>' ':(top,exclude)<memory dir>'`, each dir relative to the repo root.
 - **Tracker writes only when the state's `tracker_writes` allows them**, and preview each one before sending.
 - **Stop where the autonomy level says** (below), and always at the stops every level shares.
 - **Settled stays settled.** Decisions and the approved plan in the state file are not reopened unless the user asks; a plan that breaks goes through an amendment (see chunk phase).
@@ -39,8 +39,8 @@ home=${SHIP_IT_HOME:-$HOME/.agents/ship-it}; [ -d "$home" ] && home=$(cd "$home"
 root=$(git rev-parse --show-toplevel) || exit 1
 key=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[:/]([^/]+)/([^/]+)$#\1-\2#')
 [ -n "$key" ] || key=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
-key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]'); branch=$(git branch --show-current)
-dir="$home/repos/$key"; state="$dir/work/$(printf '%s' "$branch" | tr / -).md"
+key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]')
+branch=$(git branch --show-current); dir="$home/repos/$key"; state="$dir/work/$(printf '%s' "$branch" | tr / -).md"
 mark() { if [ -f "$1" ]; then echo "$1 (exists)"; else echo "$1 (missing)"; fi; }
 echo "ship_it_home=$home"; echo "repo_root=$root"; echo "repo_key=$key"; echo "branch=${branch:-(detached HEAD)}"
 echo "global_config=$(mark "$home/config.yml")"; echo "repo_config=$(mark "$dir/config.yml")"; echo "state_file=$(mark "$state")"
@@ -56,7 +56,7 @@ If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue wit
 
 ## Lessons
 
-Right after Locate state, call the Skill tool with "lessons", passing `read ship-it`. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool cannot find `lessons`, skip these calls silently; they never block ship-it.
+Before following a phase file (GRILL, PLAN, CHUNK, REVIEW or FINISH), once per invocation, call the Skill tool with "lessons", passing `read ship-it`; `status`, `clean`, `history` and `setup` read no lessons. Before ending a turn that hit friction (a misleading step, a failing command, a user correction) or taught a project fact, call it with `log ship-it`; [FINISH.md](FINISH.md) logs the whole feature. When the Skill tool cannot find `lessons`, skip these calls silently; they never block ship-it.
 
 ## Subcommands
 

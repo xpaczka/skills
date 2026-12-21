@@ -4,7 +4,7 @@ Condenses the feature into a **record** for future grilling sessions. Entry: `/s
 
 ## 1. Check
 
-Every chunk is `committed` and `git status --porcelain` is empty. If not, say what is open and stop: `/ship-it next` settles the last chunk.
+Every chunk is `committed` and `git status --porcelain` (plus the lesson excludes when they apply) is empty. If not, say what is open and stop: `/ship-it next` settles the last chunk.
 
 ## 2. Write the record
 
@@ -31,7 +31,7 @@ Call the Skill tool with "lessons", passing `log ship-it`, for the whole feature
 
 ## 5. Close
 
-Set `phase: done`. Keep the state file; `/ship-it clean` deletes it. Then, by autonomy:
+Set `phase: done`. Keep the state file; `/ship-it clean --current` deletes it. Then, by autonomy:
 
 - `auto`: continue with [PR.md](PR.md) in the same turn.
-- `chunk` or `review`: say "Done, record saved." and ask 'Open PR' / 'Not now'. Open PR → [PR.md](PR.md); Not now → end with "`/ship-it pr` when ready, `/ship-it clean` to drop the live state."
+- `chunk` or `review`: say "Done, record saved." and ask 'Open PR' / 'Not now'. Open PR → [PR.md](PR.md); Not now → end with "`/ship-it pr` when ready, `/ship-it clean --current` to drop the live state."
