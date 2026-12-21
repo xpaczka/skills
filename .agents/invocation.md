@@ -3,7 +3,12 @@
 Every `SKILL.md` is split by one axis, **invocation**: who can reach it.
 
 - **User-invoked**: reachable **only by the human typing its name**. Set `disable-model-invocation: true` in the frontmatter (Claude Code) and `policy.allow_implicit_invocation: false` in `agents/openai.yaml` (Codex). The `description` is **human-facing**: a one-line summary for a person browsing slash commands, with no trigger list.
-- **Model-invoked**: reachable by **model or user**. The default: omit `disable-model-invocation` and the `policy` block. The `description` is **model-facing**: what the skill is, then one trigger per branch ("Use when the user wants…, mentions…"), leading word first. The test for staying model-invoked: _could the model usefully reach for this on its own?_
+- **Model-invoked**: reachable by **model or user**. The default: omit `disable-model-invocation` and the `policy` block. The test for staying model-invoked: _could the model usefully reach for this on its own?_ The `description` is **model-facing**, in three parts (Emil Kowalski's pattern):
+  1. what the skill does, leading word first;
+  2. "Use when …", one trigger per branch (the user wants…, mentions…, another skill calls it…), with the phrases a user types;
+  3. pointers away to the sibling skill or doc for each neighbouring job, so the model picks the right one ("feature history belongs in ship-it's records").
+
+  `scripts/check.sh` fails a model-invoked description without "Use when". A user-invoked description stays one short sentence for a human.
 
 Each harness hides a user-invoked skill from the model in its own way, so nothing but the human can fire it, including another skill. A user-invoked skill may call model-invoked skills, never another user-invoked one.
 

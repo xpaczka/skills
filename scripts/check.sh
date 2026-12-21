@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, a "Use when" trigger clause in model-invoked descriptions, line budgets, a Markdown-only layout of root .md files plus agents/openai.yaml, openai.yaml fields, one README catalog row with the right link text and invocation, the structured-question row from .agents/authoring.md byte-identical in SKILL.md), catalog rows linking only existing skills, relative links inside skills resolving to files, whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -96,6 +96,10 @@ for dir in "${dirs[@]}"; do
 
   [ "$(frontmatter_value "$skill" name)" = "$name" ] || fail "$skill: frontmatter name must be '$name'"
   [ -n "$(frontmatter_value "$skill" description)" ] || fail "$skill: frontmatter description is empty"
+  # A model-invoked description carries its triggers (.agents/invocation.md); a user-invoked one is a human sentence.
+  [ "$(frontmatter_value "$skill" disable-model-invocation)" = "true" ] \
+    || frontmatter_value "$skill" description | grep -qF 'Use when' \
+    || fail "$skill: a model-invoked description needs a 'Use when ...' trigger clause (.agents/invocation.md)"
 
   lines=$(($(wc -l < "$skill")))
   [ "$lines" -le "$SKILL_MAX" ] || fail "$skill: $lines lines (budget $SKILL_MAX)"
