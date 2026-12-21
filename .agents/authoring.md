@@ -23,7 +23,7 @@ Skills degrade gracefully outside Claude Code. A step that depends on a harness 
 | a structured question UI | ask one question per dialog, options with your recommendation first, the next question only after the answer; use it for every stop | one question per message as numbered options with your recommendation, plus the reply or command to type |
 | context clearing | tell the user to `/clear`, then re-invoke | tell the user to start a new chat, then re-invoke |
 
-The question row is the same in every skill: copy it byte for byte into each `SKILL.md`'s capability table. `scripts/check.sh` reads it from this file and fails on any `SKILL.md` without an identical line.
+The question row is the same in every skill: copy it byte for byte into each `SKILL.md`'s capability table. One question at a time lets each answer shape the next question and keeps a batch from being waved through with one "yes". `scripts/check.sh` reads it from this file and fails on any `SKILL.md` without an identical line.
 
 ## Dependencies on external skills
 
@@ -35,4 +35,4 @@ A skill holds no scripts or other code, so its folder passes the Claude plugin d
 
 ## Formatting
 
-No formatter, no dependencies. `.editorconfig` sets the rules (UTF-8, LF, 2-space indent, final newline, no trailing whitespace except in Markdown) and `.vscode/settings.json` applies them in VS Code and Cursor without extensions, with format-on-save off so a global formatter cannot rewrite files. `scripts/check.sh` enforces them. Keep Markdown tables compact (no column padding): skill files load on every invocation.
+No formatter, no dependencies, no editor config: `scripts/check.sh` is the one gate. The rules: LF line endings, 2-space indent (no tabs), a final newline, no trailing whitespace except in Markdown (two trailing spaces are a line break there). Keep a global format-on-save away from this repo, since it would pad Markdown tables, which no check catches. Keep Markdown tables compact (no column padding): skill files load on every invocation.

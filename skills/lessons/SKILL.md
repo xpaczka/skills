@@ -1,6 +1,6 @@
 ---
 name: lessons
-description: Read and log lessons so later runs avoid repeated mistakes, as friction entries (what slowed a run, its cost and fix) and memory notes (project facts learned the hard way), kept outside the repo unless the user asks for them in it. Use when a skill calls it at its start or before it finishes, when the user corrects a mistake worth not repeating, or says "log this", "remember this", "what do you know about X here", "show friction" or "lessons review". Feature history belongs in ship-it's records and a trade-off decision in an ADR, not here.
+description: Read and log lessons so later runs avoid repeated mistakes, as friction entries (what slowed a run, its cost and fix) and memory notes (project facts learned the hard way), kept outside the repo unless the user asks for them in it. Use when a skill calls it at its start or before it finishes, when the user corrects a mistake worth not repeating, or says "log this", "remember this", "what do you know about X here", "show friction" or "lessons review". Feature history belongs in ship-it's records and a trade-off decision in the repo's decision docs (an ADR or AGENTS.md), not here.
 argument-hint: "read <skill> | log <skill> | review"
 ---
 
@@ -88,7 +88,7 @@ Asked "what do you know about X here", do steps 1 and 2 for X and answer from th
 
 Run at the end of the calling skill, when the user corrects you, or on "log this" / "remember this".
 
-1. **Collect.** List the run's friction and the memory worth keeping. Skip what is already written down elsewhere: a rule lint enforces, a fact one file or command shows, a trade-off decision (an ADR), feature history (ship-it's records).
+1. **Collect.** List the run's friction and the memory worth keeping. Skip what is already written down elsewhere: a rule lint enforces, a fact one file or command shows, a trade-off decision (the repo's ADRs or AGENTS.md), feature history (ship-it's records).
 2. **Fix first.** Remove the cause yourself when it is a doc line in this repo the calling skill lets you edit, or the calling skill's own file under `skill_dev_checkout` (then run that checkout's checks). Mention the fix in the closing line and log nothing for it.
 3. **Route.** A defect in one of the xpaczka skills themselves (`lessons`, `ship-it`, `merge-parent-branch`, `web-ready-audit`) goes to `<lessons_home>/skills/<that skill>/`, never the repo log. Everything else goes to the repo's folders: `repo_*` when `location=repo` or for a one-time entry, else `home_*`.
 4. **Dedupe.** If a listed entry describes the same friction, add a `Seen` line to it (and sharpen its Fix if you learned more) instead of a new file. A memory fact whose area file exists goes into that file.

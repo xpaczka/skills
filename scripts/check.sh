@@ -157,7 +157,7 @@ if [ ${#md_files[@]} -gt 0 ]; then
   done < <(relative_links "${md_files[@]}")
 fi
 
-# Whitespace rules from .editorconfig, checked without extra tools.
+# Whitespace rules (LF, 2-space indent, final newline, no trailing whitespace outside Markdown), checked without extra tools.
 while IFS= read -r file; do
   [ -f "$file" ] || continue
   grep -q $'\r' "$file" && fail "$file: CRLF line endings (use LF)"

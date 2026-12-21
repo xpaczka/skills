@@ -1,12 +1,13 @@
 # skills
 
-Agent Skills (`SKILL.md` format) that work in Claude Code, Cursor, Codex and any agent that reads `SKILL.md`. The conventions follow [mattpocock/skills](https://github.com/mattpocock/skills), plus this repo's own stricter rules.
+Agent Skills (`SKILL.md` format) that work in Claude Code, Cursor, Codex and any agent that reads `SKILL.md`. The conventions follow [mattpocock/skills](https://github.com/mattpocock/skills) and [Emil Kowalski's skills](https://github.com/emilkowalski/skills), plus this repo's own stricter rules. This file is the source of truth (`CLAUDE.md` imports it) because Cursor and Codex read `AGENTS.md` too.
 
 ## Layout
 
 - One flat folder per skill: `skills/<name>/SKILL.md`, the folder name equal to the frontmatter `name`.
 - The repo installs as a bundle (the Claude Code plugin, or `npx skills add xpaczka/skills -s '*'`), so skills may call sibling skills with the Skill tool. Links still stay inside a skill's folder, since npx copies each skill folder separately, and `scripts/check.sh` fails on a relative link whose file is missing.
-- Repo tooling lives in `scripts/`.
+- Skill folders are Markdown-only ([authoring.md](.agents/authoring.md#markdown-only)): no scripts, no `agents/openai.yaml`, so they pass the Claude plugin directory's file-type rules and install in any harness. Repo tooling lives in `scripts/`, outside every skill.
+- No `version` in `.claude-plugin/*.json`: Claude Code gives plugin users a new copy only when the version changes, so without one installs follow commits, as `npx skills update` does by folder hash. `scripts/check.sh` fails on a `version`.
 
 ## Catalog
 
@@ -28,7 +29,7 @@ scripts/link-dev.sh --undo  # remove those symlinks
 scripts/check.sh            # lint skills and tracked files (rules listed in its header); run after each change
 ```
 
-`scripts/check.sh` passing is the bar for every change.
+`scripts/check.sh` passing is the bar for every change. It replaces agent-run evals on purpose: those cost money, leaned on LLM judges and were rarely run. A rule worth keeping gets a check here, since unchecked rules drift; behaviour is checked by running the skill on real work, and recurring mistakes surface as lessons (below).
 
 ## Lessons from runs
 
@@ -42,4 +43,4 @@ Write without em-dashes in every tracked file. Where a sentence reaches for one,
 
 - Writing or editing a skill: read [.agents/authoring.md](.agents/authoring.md) (disclosure, file naming, line budgets, harness capabilities, external dependencies, Markdown only, formatting).
 - Choosing a skill's invocation, or having one skill reach another: read [.agents/invocation.md](.agents/invocation.md).
-- Why the repo is shaped this way: ADRs in `.agents/adr/NNNN-<slug>.md`, starting with [0001](.agents/adr/0001-adopt-mattpocock-skills-conventions.md). Add one for a decision that is hard to reverse, surprising without context, and the result of a real trade-off.
+- Decisions live next to the rule they shape, with a one-clause reason; this repo keeps no ADRs. A change that reverses one updates the rule and its reason together.
