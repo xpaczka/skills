@@ -2,7 +2,7 @@
 name: ship-it
 description: Ship a feature in one thread as grill → plan → small chunks, each built by a subagent, that the user commits with one click or ship-it commits at the autonomy the user picks → independent review, with state kept on disk outside the repo.
 disable-model-invocation: true
-argument-hint: "<task text | ISSUE-ID | path.md> [--quick]  ·  next [message] | mode <chunk|review|auto> | status [--all] | review | pr | history | setup | clean"
+argument-hint: "<task text | ISSUE-ID | path.md> [--quick]  ·  next [message] | mode <chunk|review|auto> | status [--all] | review | pr | history | setup | clean [--current | ID]"
 ---
 
 # ship-it
@@ -31,9 +31,25 @@ Every level stops for: grilling questions, plan approval, a structural amendment
 
 ## Locate state
 
-Run `scripts/locate.sh` (in this skill's folder) from inside the repo, once per invocation. It prints `ship_it_home`, `repo_root`, `repo_key`, `branch`, the global config, repo config and state file paths with `exists`/`missing`, the current `phase`, and the records folder. Use those values; do not re-derive them.
+Once per invocation, run this block from inside the repo, in one shell call. It prints `key=value` lines: `ship_it_home`, `repo_root`, `repo_key`, `branch`, the global config, repo config and state file paths with `exists`/`missing`, the state's `phase`, and the records folder. Use those values; do not re-derive them.
 
-- `SHIP_IT_HOME` = `$SHIP_IT_HOME`, else `~/.agents/ship-it`. Repo key = origin's `<owner>-<repo>` lowercased, else the main checkout's folder name, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`.
+```sh
+(
+home=${SHIP_IT_HOME:-$HOME/.agents/ship-it}; [ -d "$home" ] && home=$(cd "$home" && pwd -P)
+root=$(git rev-parse --show-toplevel) || exit 1
+key=$(git remote get-url origin 2>/dev/null | sed -E 's#\.git$##; s#^.*[:/]([^/]+)/([^/]+)$#\1-\2#')
+[ -n "$key" ] || key=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
+key=$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]'); branch=$(git branch --show-current)
+dir="$home/repos/$key"; state="$dir/work/$(printf '%s' "$branch" | tr / -).md"
+mark() { if [ -f "$1" ]; then echo "$1 (exists)"; else echo "$1 (missing)"; fi; }
+echo "ship_it_home=$home"; echo "repo_root=$root"; echo "repo_key=$key"; echo "branch=${branch:-(detached HEAD)}"
+echo "global_config=$(mark "$home/config.yml")"; echo "repo_config=$(mark "$dir/config.yml")"; echo "state_file=$(mark "$state")"
+[ -f "$state" ] && echo "phase=$(sed -n 's/^phase:[[:space:]]*\([a-z]*\).*/\1/p' "$state" | head -1)"
+echo "records=$dir/records"
+)
+```
+
+- `SHIP_IT_HOME` in these files means `ship_it_home` and `<key>` means `repo_key`. The key comes from origin, else from the main checkout's folder, so every worktree of a repo shares its state. State file = `repos/<key>/work/<branch with "/" → "-">.md`.
 - Config = global config overlaid by repo config; schema in [CONFIG-FORMAT.md](CONFIG-FORMAT.md). State schema: [STATE-FORMAT.md](STATE-FORMAT.md).
 
 If the repo config is missing, run [SETUP.md](SETUP.md) first, then continue with the requested subcommand (`status`, `clean` and `history` do not need it).
@@ -48,12 +64,12 @@ Read only the file the row names, then follow it.
 | `/ship-it` (no arguments) | Resume: the file for the state's `phase` (table below). No state file → say so and show the start command. |
 | `/ship-it next [message]` | [CHUNK.md](CHUNK.md): commits the handed-off chunk, then implements the next |
 | `/ship-it mode <chunk \| review \| auto>` | Set the state's `autonomy`, say so, then resume as `/ship-it` does |
-| `/ship-it status [--all]` | Inline, below |
+| `/ship-it status [--all]` | [STATUS.md](STATUS.md) |
 | `/ship-it review` | [REVIEW.md](REVIEW.md) (also starts an extra review round on request) |
 | `/ship-it pr [--draft \| --ready]` | [PR.md](PR.md) |
 | `/ship-it history [query]` | [HISTORY.md](HISTORY.md) |
 | `/ship-it setup` | [SETUP.md](SETUP.md) (re-detects facts, re-asks decisions) |
-| `/ship-it clean [ID]` | Inline, below |
+| `/ship-it clean [--current \| ID]` | [STATUS.md](STATUS.md): a picker without arguments |
 
 | State `phase` | Read |
 |---|---|
@@ -62,19 +78,7 @@ Read only the file the row names, then follow it.
 | `implementing` | [CHUNK.md](CHUNK.md) |
 | `reviewing` | [REVIEW.md](REVIEW.md) |
 | `finishing` | [FINISH.md](FINISH.md) |
-| `done` | Report done; offer `/ship-it pr` and `/ship-it clean`. |
-
-### status
-
-Print, without doing any other work: feature ID and title, branch, phase, autonomy, each chunk with its status, open review findings, and the exact next command. No state file for this branch → "No feature in progress on `<branch>`." plus the start command.
-
-`/ship-it status --all`: one line per state file in `SHIP_IT_HOME/repos/<key>/work/`: feature, branch, phase, autonomy, chunks committed of total, the worktree that has the branch checked out (`git worktree list`), and the next command. Read only the frontmatter and chunk statuses.
-
-### clean
-
-- `/ship-it clean`: delete the current branch's state file. If its phase is not `done`, confirm first: this abandons the feature's live state.
-- `/ship-it clean <ID>`: delete that feature's record from `records/`, after confirming.
-- Delete only inside `SHIP_IT_HOME`.
+| `done` | Report done; offer `/ship-it pr` and `/ship-it clean --current`. |
 
 ## Phase transitions
 

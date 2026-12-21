@@ -45,15 +45,14 @@ The plugin carries no version, so each new commit counts as an update. Pull it w
 
 ### Claude Code permissions for `ship-it`
 
-`ship-it` keeps its state outside the repo, in `~/.agents/ship-it/`. To stop Claude Code from asking on every call, allow exactly that folder and ship-it's locate script in `~/.claude/settings.json` (use your absolute home path where shown):
+`ship-it` keeps its state outside the repo, in `~/.agents/ship-it/`. To stop Claude Code from asking on every call, allow exactly that folder in `~/.claude/settings.json` (use your absolute home path where shown):
 
 ```json
 "permissions": {
   "additionalDirectories": ["/Users/<you>/.agents/ship-it"],
   "allow": [
     "Read(~/.agents/ship-it/**)",
-    "Edit(~/.agents/ship-it/**)",
-    "Bash(/Users/<you>/.claude/skills/ship-it/scripts/locate.sh)"
+    "Edit(~/.agents/ship-it/**)"
   ]
 }
 ```
