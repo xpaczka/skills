@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate every skill (frontmatter, line budgets, file layout, openai.yaml), whitespace rules, em-dash and cross-skill link bans, plugin manifest. Exits 1 on any failure.
+# Validate every skill (frontmatter, line budgets, file layout, openai.yaml), whitespace rules, em-dash and cross-skill link bans, no "version" key in .claude-plugin/*.json, plugin manifest. Exits 1 on any failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -102,12 +102,15 @@ done < <(git ls-files --cached --others --exclude-standard)
 # Content bans over tracked and untracked files. The em-dash is matched by bytes so this script holds none.
 while IFS= read -r hit; do
   fail "$hit: em-dash (rewrite with a comma, colon, period or parentheses)"
-done < <(git grep -nI --untracked $'\xe2\x80\x94' -- ':!evals/*/results/' | cut -d: -f1,2 || true)
+done < <(git grep -nI --untracked $'\xe2\x80\x94' | cut -d: -f1,2 || true)
 while IFS= read -r hit; do
   fail "$hit: links must stay inside the skill's folder (found '](../')"
 done < <(git grep -nI --untracked -F '](../' -- skills/ | cut -d: -f1,2 || true)
 
-scripts/sync-eval-fixtures.sh --check || fail "eval scaffolds out of date"
+# A pinned version freezes plugin installs: without one, Claude Code versions the plugin by commit SHA.
+while IFS= read -r hit; do
+  fail "$hit: no \"version\" in plugin manifests (installs track the commit SHA)"
+done < <(grep -Hn '"version"' .claude-plugin/*.json | cut -d: -f1,2 || true)
 
 if command -v claude > /dev/null; then
   claude plugin validate . || fail "claude plugin validate"

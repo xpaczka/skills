@@ -34,7 +34,3 @@ Bundled scripts live in `skills/<name>/scripts/`, are zero-dependency (POSIX she
 ## Formatting
 
 No formatter, no dependencies. `.editorconfig` sets the rules (UTF-8, LF, 2-space indent, final newline, no trailing whitespace except in Markdown) and `.vscode/settings.json` applies them in VS Code and Cursor without extensions, with format-on-save off so a global formatter cannot rewrite files. `scripts/check.sh` enforces them. Keep Markdown tables compact (no column padding): skill files load on every invocation.
-
-## Evals
-
-A skill with branches worth guarding gets a suite in `evals/<skill>/`: one folder per case with `case.yaml` and `setup.sh`, plus a shared `_fixture/fixture.sh`. Each case's `scaffold.sh` is generated from the fixture plus its `setup.sh`; edit those two and run `scripts/sync-eval-fixtures.sh`. `scripts/eval.sh <skill>` runs the suite; record the baseline score in `evals/<skill>/README.md` and compare against it after a behaviour change.
